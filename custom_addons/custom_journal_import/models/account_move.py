@@ -127,6 +127,44 @@ class AccountMove(models.Model):
                 'name': self._unique_document_name(number, move.journal_id, exclude_id=move.id),
             })
 
+    # ------------------------------------------------------------------ draft
+    def _sync_usulan_number(self):
+        """Nomor jurnal draft mengikuti "UD Terkait"; dikosongkan lagi bila UD dihapus."""
+        for move in self:
+            if move.move_type != 'entry' or move.state != 'draft' or move.posted_before:
+                continue
+            # Nomor yang diketik manual tidak diganti.
+            if move.name not in EMPTY_NAMES and not move.doc_numbered:
+                continue
+            usulan = move.usulan_dana_id
+            if usulan and usulan.name not in EMPTY_NAMES and move.journal_id:
+                if (move.doc_numbered and move.name and move.source_usulan_id == usulan
+                        and move.name.startswith(usulan.name)):
+                    continue
+                move.update({
+                    'name': self._unique_document_name(usulan.name, move.journal_id, exclude_id=move._origin.id),
+                    'doc_numbered': True,
+                    'source_usulan_id': usulan,
+                })
+            elif not usulan and move.doc_numbered and not move.journal_import_key:
+                move.update({'name': False, 'doc_numbered': False, 'source_usulan_id': False})
+
+    @api.onchange('usulan_dana_id', 'journal_id')
+    def _onchange_usulan_number(self):
+        self._sync_usulan_number()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        moves = super().create(vals_list)
+        moves.filtered('usulan_dana_id')._sync_usulan_number()
+        return moves
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'usulan_dana_id' in vals:
+            self._sync_usulan_number()
+        return result
+
     def _post(self, soft=True):
         self._apply_document_number()
         return super()._post(soft=soft)

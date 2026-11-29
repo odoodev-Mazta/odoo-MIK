@@ -1,6 +1,6 @@
 {
     'name': 'Import Jurnal Umum',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.0.1',
     'category': 'Accounting',
     'summary': 'Import Jurnal Umum dari Excel dan penomoran jurnal mengikuti nomor dokumen',
     'author': 'Mazta',

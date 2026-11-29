@@ -6,7 +6,9 @@
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
             <xpath expr="//group[@id='header_right_group']" position="inside">
-                <field name="source_usulan_id" invisible="not source_usulan_id"/>
+                <field name="source_usulan_id" force_save="1"
+                       invisible="not source_usulan_id or source_usulan_id == usulan_dana_id"/>
+                <field name="doc_numbered" force_save="1" invisible="1"/>
             </xpath>
         </field>
     </record>
