@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_journal_import_line_list" model="ir.ui.view">
+        <field name="name">journal.import.line.list</field>
+        <field name="model">journal.import.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0" limit="80"
+                  decoration-danger="status == 'error'" decoration-warning="status == 'check'"
+                  decoration-muted="status == 'duplicate'">
+                <field name="selected" readonly="status == 'error' or imported_before"/>
+                <field name="status" readonly="1"/>
+                <field name="sheet" readonly="1"/>
+                <field name="row" readonly="1"/>
+                <field name="date" readonly="1"/>
+                <field name="number" readonly="1"/>
+                <field name="description" readonly="1"/>
+                <field name="amount" readonly="1" sum="Total"/>
+                <field name="note" readonly="1"/>
+                <field name="imported_before" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_journal_import_wizard_form" model="ir.ui.view">
+        <field name="name">journal.import.wizard.form</field>
+        <field name="model">journal.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Jurnal Umum">
+                <header>
+                    <button name="action_preview" type="object" string="Baca &amp; Preview" class="btn-primary"
+                            invisible="state != 'upload'"/>
+                    <button name="action_import" type="object" string="Buat Jurnal Draft" class="btn-primary"
+                            invisible="state != 'preview'"
+                            confirm="Buat jurnal draft untuk semua transaksi yang dicentang?"/>
+                    <button name="action_preview" type="object" string="Baca Ulang" invisible="state != 'preview'"/>
+                    <button name="action_view_moves" type="object" string="Lihat Jurnal" class="btn-primary"
+                            invisible="state != 'done'"/>
+                    <button name="action_back" type="object" string="Ganti File" invisible="state == 'upload'"/>
+                    <field name="state" widget="statusbar" readonly="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="file" filename="filename" readonly="state != 'upload'"/>
+                            <field name="filename" invisible="1"/>
+                            <field name="company_id" readonly="state != 'upload'" groups="base.group_multi_company"/>
+                            <field name="journal_id" readonly="state == 'done'" options="{'no_create': True}"
+                                   placeholder="Jurnal Umum Import"/>
+                        </group>
+                        <group>
+                            <field name="year" readonly="state != 'upload'" options="{'format': false}"/>
+                            <field name="month_from" readonly="state != 'upload'"/>
+                            <field name="month_to" readonly="state != 'upload'"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status" invisible="not summary">
+                        <field name="summary" nolabel="1" readonly="1"/>
+                    </div>
+                    <notebook invisible="state != 'preview'">
+                        <page string="Siap Diimport" name="ready">
+                            <field name="ready_line_ids" nolabel="1"
+                                   context="{'list_view_ref': 'custom_journal_import.view_journal_import_line_list'}"/>
+                        </page>
+                        <page string="Sudah Ada / Perlu Dicek" name="check">
+                            <p class="text-muted">Tidak dicentang berarti dilewati. Jurnal yang sudah ada di Odoo tidak diubah.
+                                Centang hanya bila transaksinya memang berbeda. Yang sudah dicentang tetap diimport; alasannya ada di kolom Catatan.</p>
+                            <field name="check_line_ids" nolabel="1"
+                                   context="{'list_view_ref': 'custom_journal_import.view_journal_import_line_list'}"/>
+                        </page>
+                        <page string="Bermasalah" name="error">
+                            <p class="text-muted">Perbaiki di Excel, lalu upload ulang.</p>
+                            <field name="error_line_ids" nolabel="1"
+                                   context="{'list_view_ref': 'custom_journal_import.view_journal_import_line_list'}"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_journal_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Jurnal Umum</field>
+        <field name="res_model">journal.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+    <menuitem id="menu_journal_import" name="Import Jurnal Umum"
+              parent="account.menu_finance_entries" action="action_journal_import_wizard"
+              groups="account.group_account_user,account.group_account_manager" sequence="90"/>
+</odoo>
