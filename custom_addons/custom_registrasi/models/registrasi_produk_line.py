@@ -138,12 +138,65 @@ class RegistrasiProdukLine(models.Model):
                 )
         return result
 
+    def _halal_line_values(self):
+        """Isi Lini Produk Registrasi Halal. Kategori, status bahan, dan keterangan diisi manual."""
+        self.ensure_one()
+        packaging = dict(self._fields['primary_packaging'].selection).get(self.primary_packaging)
+        return {
+            'produk_line_id': self._origin.id,
+            'sequence': self.sequence,
+            'nama_produk': self.official_product_name or self.nie_product_id.name
+                           or self.product_template_id.name or self.produk_id.name,
+            'merek': self.produk_id.brand_name,
+            'varian': packaging or False,
+            'netto': self.netto,
+            'status_bahan': False,
+        }
+
     def _nie_product_name(self):
         """Brand Official Product Name Primary Packaging Netto (tanpa tanda strip)."""
         self.ensure_one()
         packaging = dict(self._fields['primary_packaging'].selection).get(self.primary_packaging)
         parts = [self.produk_id.brand_name, self.official_product_name, packaging, '%s g/ml' % self.netto]
         return ' '.join(' '.join(str(part).split()) for part in parts if part)
+
+    def _find_product_by_name(self, name):
+        # '=ilike' memakai pola SQL: karakter khusus di nama harus di-escape agar cocok persis.
+        escaped = re.sub(r'([\\%_])', r'\\\1', name)
+        return self.env['product.template'].sudo().search([('name', '=ilike', escaped)], limit=1)
+
+    def _sync_nie_product(self):
+        """Data Produk NIE mengikuti perubahan baris. Tidak pernah membuat produk baru:
+        produk yang ada diganti namanya, atau baris dipindahkan ke produk bernama sama."""
+        self.ensure_one()
+        product = self.nie_product_id.sudo()
+        if self.nie_number and product.registrasi_nie_number != self.nie_number:
+            product.registrasi_nie_number = self.nie_number
+        if not self.official_product_name:
+            return
+        name = self._nie_product_name()
+        if product.name == name:
+            return
+        note = False
+        twin = self._find_product_by_name(name)
+        shared = self.sudo().search([('nie_product_id', '=', product.id), ('id', '!=', self.id)]).filtered(
+            lambda line: line._nie_product_name() != name)
+        if twin and twin != product:
+            values = {'nie_product_id': twin.id}
+            if self.product_template_id == product:
+                values['product_template_id'] = twin.id
+            self.write(values)
+            note = Markup('Data Produk NIE dipindahkan ke produk yang sudah ada: <b>%s</b>') % twin.name
+        elif shared:
+            note = Markup('Data Produk <b>%s</b> tidak diganti namanya karena juga dipakai %s.') % (
+                product.name, ', '.join(shared.produk_id.mapped('name')))
+        else:
+            old = product.name
+            for lang, _label in self.env['res.lang'].get_installed():
+                product.with_context(lang=lang).name = name
+            note = Markup('Nama Data Produk diubah: %s &rarr; <b>%s</b>') % (old, name)
+        if note:
+            self.produk_id.message_post(body=note, subtype_xmlid='mail.mt_note')
 
     def _create_nie_product(self):
         """Buat Data Produk untuk baris ini. Bila produk bernama persis sama sudah ada, dipakai (tidak dobel)."""

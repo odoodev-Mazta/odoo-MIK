@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_cash_in_import_line_list" model="ir.ui.view">
+        <field name="name">cash.in.import.line.list</field>
+        <field name="model">cash.in.import.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0" limit="80"
+                  decoration-danger="status == 'error'" decoration-warning="status == 'check'"
+                  decoration-info="status == 'update'" decoration-muted="status in ('duplicate', 'journal')">
+                <field name="selected" readonly="status == 'error' or imported_before"/>
+                <field name="status" readonly="1"/>
+                <field name="row" readonly="1" optional="hide"/>
+                <field name="number" readonly="1"/>
+                <field name="kind"/>
+                <field name="date"/>
+                <field name="customer_name" readonly="1"/>
+                <field name="partner_id" placeholder="(customer baru)"/>
+                <field name="mou_id" optional="show" options="{'no_create': True}"
+                       domain="[('state', '=', 'mou')] + (partner_id and [('nama_cust', '=', partner_id)] or [])"/>
+                <field name="total" readonly="1" sum="Total Tagihan"/>
+                <field name="paid" readonly="1" sum="Total Dibayar"/>
+                <field name="note" readonly="1"/>
+                <field name="imported_before" column_invisible="1"/>
+                <field name="move_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_cash_in_import_wizard_form" model="ir.ui.view">
+        <field name="name">cash.in.import.wizard.form</field>
+        <field name="model">cash.in.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import Cash In">
+                <header>
+                    <button name="action_preview" type="object" string="Baca &amp; Preview" class="btn-primary"
+                            invisible="state != 'upload'"/>
+                    <button name="action_import" type="object" string="Import &amp; Perbarui" class="btn-primary"
+                            invisible="state != 'preview'"
+                            confirm="Proses semua invoice yang dicentang?"/>
+                    <button name="action_preview" type="object" string="Baca Ulang" invisible="state != 'preview'"/>
+                    <button name="action_view_moves" type="object" string="Lihat Invoice" class="btn-primary"
+                            invisible="state != 'done'"/>
+                    <button name="%(action_cash_in_settle_wizard)d" type="action" string="Post &amp; Tandai Lunas"
+                            invisible="state != 'done'"/>
+                    <button name="action_back" type="object" string="Ganti File" invisible="state == 'upload'"/>
+                    <field name="state" widget="statusbar" readonly="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="file" filename="filename" readonly="state != 'upload'"/>
+                            <field name="filename" invisible="1"/>
+                            <field name="company_id" readonly="state != 'upload'" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="year" readonly="state != 'upload'" options="{'format': false}"/>
+                            <field name="journal_id" readonly="state == 'done'" options="{'no_create': True}"
+                                   placeholder="Jurnal penjualan utama"/>
+                            <field name="auto_settle" readonly="state == 'done'"/>
+                            <field name="settle_account_id" readonly="state == 'done'" options="{'no_create': True}"
+                                   invisible="not auto_settle" placeholder="Penampungan Cash In"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="status" invisible="not summary">
+                        <field name="summary" nolabel="1" readonly="1"/>
+                    </div>
+                    <notebook invisible="state != 'preview'">
+                        <page string="Akan Diimport" name="ready">
+                            <field name="ready_line_ids" nolabel="1"
+                                   context="{'list_view_ref': 'custom_journal_import.view_cash_in_import_line_list'}"/>
+                        </page>
+                        <page string="Sudah Ada" name="existing">
+                            <p class="text-muted">Tidak dicentang berarti dilewati. "Sudah di Jurnal" artinya uang masuknya
+                                sudah tercatat di jurnal: bila invoice ini di-Post, penjualan bisa tercatat dua kali.</p>
+                            <field name="existing_line_ids" nolabel="1"
+                                   context="{'list_view_ref': 'custom_journal_import.view_cash_in_import_line_list'}"/>
+                        </page>
+                        <page string="Bermasalah" name="error">
+                            <p class="text-muted">Perbaiki di Excel, lalu upload ulang.</p>
+                            <field name="error_line_ids" nolabel="1"
+                                   context="{'list_view_ref': 'custom_journal_import.view_cash_in_import_line_list'}"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cash_in_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import Cash In</field>
+        <field name="res_model">cash.in.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+    </record>
+
+    <menuitem id="menu_cash_in_import" name="Import Cash In"
+              parent="account.menu_finance_receivables" action="action_cash_in_import_wizard"
+              groups="account.group_account_user,account.group_account_manager" sequence="90"/>
+</odoo>

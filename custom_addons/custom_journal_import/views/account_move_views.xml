@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_move_form_jenis_invoice" model="ir.ui.view">
+        <field name="name">account.move.form.jenis.invoice</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="custom_mou.view_move_form_inherit_mou"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='mou_id']" position="before">
+                <field name="jenis_invoice" invisible="move_type != 'out_invoice'"
+                       readonly="state != 'draft'"/>
+            </xpath>
+        </field>
+    </record>
+
     <record id="view_move_form_source_usulan" model="ir.ui.view">
         <field name="name">account.move.form.source.usulan</field>
         <field name="model">account.move</field>

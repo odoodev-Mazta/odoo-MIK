@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <function model="draft.maklon" name="_refresh_registrasi_status"/>
+
     <record id="view_all_mou_registrasi_list" model="ir.ui.view">
         <field name="name">draft.maklon.registrasi.list</field>
         <field name="model">draft.maklon</field>

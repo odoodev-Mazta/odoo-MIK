@@ -16,6 +16,8 @@ class HalalRegistrasiLini(models.Model):
         index=True,
     )
 
+    produk_line_id = fields.Many2one(
+        'registrasi.produk.line', string='Baris Product NIE', ondelete='set null', readonly=True)
     nama_produk = fields.Char(string='Nama Produk', required=True)
     merek = fields.Char(string='Merek')
     varian = fields.Char(string='Varian / Tipe')

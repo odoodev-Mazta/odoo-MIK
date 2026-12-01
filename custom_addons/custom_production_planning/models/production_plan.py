@@ -1832,7 +1832,8 @@ class ProductionPlan(models.Model):
                     # terkonfirmasi (Perintah Produksi / pengiriman lain), tanpa
                     # menghitung barang yang masih akan datang (PO belum diterima).
                     # Jadi stok "berkurang" begitu Perintah Produksi dibuat.
-                    available_raw = material.virtual_available - material.incoming_qty
+                    # Pesanan Perintah Produksi produk ini sendiri tidak ikut mengurangi.
+                    available_raw = product_line._get_available_material(material)
                     available_qty = max(available_raw, 0.0)
 
                     # Kurang dihitung dari angka "Tersedia" yang ditampilkan (tidak

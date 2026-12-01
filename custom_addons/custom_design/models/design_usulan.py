@@ -105,29 +105,32 @@ class DesignUsulan(models.Model):
     @api.onchange('mou_id')
     def _onchange_mou_id(self):
         if not self.mou_id:
+            # Baris dibiarkan: MOU sering dikosongkan lalu dipilih ulang untuk menarik produk baru.
             self.brand = False
-            self.product_line_ids = [(5, 0, 0)]
             return
 
         mou = self.mou_id
-
-        if hasattr(mou, 'brand') and mou.brand:
+        if mou.brand:
             self.brand = mou.brand
-        elif hasattr(mou, 'nama_brand') and mou.nama_brand:
-            self.brand = mou.nama_brand
 
-        lines = []
-        if hasattr(mou, 'maklon_line_ids') and mou.maklon_line_ids:
-            for line in mou.maklon_line_ids:
-                nama = False
-                if hasattr(line, 'nama_produk') and line.nama_produk:
-                    nama = line.nama_produk
-                elif hasattr(line, 'product_id') and line.product_id:
-                    nama = line.product_id.name
-                if nama:
-                    lines.append((0, 0, {'nama_produk': nama}))
-
-        self.product_line_ids = [(5, 0, 0)] + lines
+        # Baris untuk produk yang masih ada di MOU dipertahankan (beserta attachment-nya),
+        # produk yang belum ada ditambahkan, sisanya (milik MOU lain) dibuang.
+        wanted = {}
+        for line in mou.maklon_line_ids.filtered('product'):
+            wanted.setdefault(line.product.name, line)
+        commands, kept = [], set()
+        for line in self.product_line_ids:
+            if line.nama_produk in wanted and line.nama_produk not in kept:
+                kept.add(line.nama_produk)
+            else:
+                commands.append((2 if line._origin.id else 3, line.id, 0))
+        commands += [(0, 0, {
+            'nama_produk': name,
+            'kemasan': line.kemasan or False,
+            'keterangan': line.ukuran or False,
+        }) for name, line in wanted.items() if name not in kept]
+        if commands:
+            self.product_line_ids = commands
 
     # ─────────────────────────────────────────────
     #  SEQUENCE

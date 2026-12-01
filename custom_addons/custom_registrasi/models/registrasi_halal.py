@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import api, fields, models, _, Command
 from odoo.exceptions import UserError, ValidationError
 from datetime import timedelta
 
@@ -22,11 +22,11 @@ class HalalRegistrasi(models.Model):
     # ─── Relasi ke Registrasi Produk & Brand ────────────────────────────────
     produk_id = fields.Many2one(
         comodel_name='registrasi.produk',
-        string='Registrasi Produk (NIE)',
+        string='Product NIE Reference',
         domain=[('state', '=', 'nie_issued')],
         tracking=True,
         index=True,
-        help='Opsional. Tautkan ke registrasi produk NIE yang sudah terbit.',
+        help='Opsional. Registrasi produk NIE yang sudah terbit; produknya otomatis masuk ke Lini Produk.',
     )
     brand_registration_id = fields.Many2one(
         comodel_name='registrasi.brand',
@@ -48,9 +48,11 @@ class HalalRegistrasi(models.Model):
         index=True,
     )
 
+    # Ringkasan untuk daftar/Tracking MOU: nama produk di Lini Produk, atau nama brand.
     product_name = fields.Char(
         string='Nama Produk',
-        required=True,
+        compute='_compute_product_name',
+        store=True,
         tracking=True,
     )
 
@@ -292,36 +294,60 @@ class HalalRegistrasi(models.Model):
                 rec.sisa_hari = 0
                 rec.is_expired = False
 
+    @api.depends('brand_name', 'lini_produk_ids.nama_produk')
+    def _compute_product_name(self):
+        for rec in self:
+            names = [name for name in rec.lini_produk_ids.mapped('nama_produk') if name]
+            rec.product_name = ', '.join(names) or rec.brand_name
+
     @api.onchange('client_id')
     def _onchange_client_id(self):
-        self.mou_id = False
-        return {
-            'domain': {
-                'mou_id': [
-                    ('state', '=', 'mou'),
-                    ('nama_cust', '=', self.client_id.id)
-                ]
-            }
-        }
+        # Hanya kosongkan bila MOU / NIE milik klien lain (klien juga terisi dari MOU).
+        if self.mou_id and self.mou_id.nama_cust != self.client_id:
+            self.mou_id = False
+        if self.produk_id.client_id and self.produk_id.client_id != self.client_id:
+            self.produk_id = False
 
     @api.onchange('mou_id')
     def _onchange_mou_id(self):
-        if self.mou_id:
-            self.client_id = self.mou_id.nama_cust
-            self.brand_name = self.mou_id.brand
+        if not self.mou_id:
+            return
+        self.client_id = self.mou_id.nama_cust
+        self.brand_name = self.mou_id.brand
+        produk_mou = self.produk_id.mou_id or self.produk_id.brand_registration_id.mou_id
+        if self.produk_id and produk_mou != self.mou_id:
+            self.produk_id = False
+        first_line = self.mou_id.maklon_line_ids[:1]
+        if first_line.jenis_product and not self.halal_type:
+            self.halal_type = first_line.jenis_product
 
-            # Coba ambil dari line pertama dulu
-            first_line = self.mou_id.maklon_line_ids[:1]
-            if first_line and first_line.product:
-                self.product_name = first_line.product.name
-                if first_line.jenis_product:
-                    self.halal_type = first_line.jenis_product
-            else:
-                # Fallback: kosongkan agar user isi manual
-                self.product_name = False
-        else:
-            self.brand_name = False
-            self.product_name = False
+    @api.onchange('produk_id')
+    def _onchange_produk_id(self):
+        """Data produk dari Product NIE masuk otomatis ke Lini Produk; baris manual dipertahankan."""
+        produk = self.produk_id
+        commands = [Command.delete(line.id) for line in self.lini_produk_ids if line.produk_line_id]
+        if produk:
+            mou = produk.mou_id or produk.brand_registration_id.mou_id
+            if mou and not self.mou_id:
+                self.mou_id = mou
+            if produk.client_id:
+                self.client_id = produk.client_id
+            self.brand_name = produk.brand_name or self.brand_name
+            if produk.halal_type in ('lokal', 'import'):
+                self.halal_type = produk.halal_type
+            if not self.jenis_produk:
+                self.jenis_produk = 'kosmetik'
+            commands += [Command.create(line._halal_line_values()) for line in produk.product_line_ids]
+        if commands:
+            self.lini_produk_ids = commands
+
+    @api.model
+    def _fill_missing_brand_name(self):
+        """Data lama: Nama Brand diisi dari Product NIE atau MOU."""
+        for rec in self.search([('brand_name', '=', False)]):
+            brand = rec.produk_id.brand_name or rec.mou_id.brand
+            if brand:
+                rec.brand_name = brand
 
     # ────────────────────────────────────────────────────────────────────────
     # ORM Override
@@ -567,7 +593,7 @@ class HalalRegistrasi(models.Model):
         new_rec = self.copy({
             'is_renewal': True,
             'parent_halal_id': self.id,
-            'product_name': self.product_name,
+            'brand_name': self.brand_name,
             'client_id': self.client_id.id,
             'halal_type': self.halal_type,
             'jenis_produk': self.jenis_produk,

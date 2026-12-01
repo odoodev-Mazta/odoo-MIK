@@ -488,8 +488,9 @@ class AccountPayment(models.Model):
         string='Sales Invoice',
         copy=False,
         domain="[('move_type', '=', 'out_invoice'), ('state', '=', 'posted'),"
-               " ('mou_id', '=', mou_id), ('amount_residual', '>', 0)]",
-        help="Invoice yang dibayar. DP dan BP selalu membayar Sales Invoice dari SO.",
+               " ('mou_id', '=', mou_id), ('amount_residual', '>', 0),"
+               " ('timeline_stage', 'in', [False, 'reg'] if timeline_stage == 'reg' else [False, 'dp', 'nie', 'bp'])]",
+        help="Invoice yang dibayar. DP dan BP wajib memilih invoice; Biaya Registrasi opsional.",
     )
 
     sale_order_id = fields.Many2one(
@@ -525,7 +526,8 @@ class AccountPayment(models.Model):
         'nie': ('nie_nilai', 'nie_payment_date', 'nie_due_date'),
         'bp': ('bp_nilai', 'bp_payment_date', 'bp_due_date'),
     }
-    _STAGES_WITH_SO = ('dp', 'bp')
+    _STAGES_WITH_SO = ('dp', 'bp')          # wajib memilih invoice
+    _STAGES_WITH_INVOICE = ('reg', 'dp', 'bp')  # boleh memilih invoice yang dibayar
 
     @api.depends('sale_invoice_id')
     def _compute_sale_order_id(self):
@@ -544,7 +546,7 @@ class AccountPayment(models.Model):
         for payment in self:
             payment.so_outstanding_amount = (
                 payment._get_invoice_outstanding()
-                if payment.sale_invoice_id and payment.timeline_stage in self._STAGES_WITH_SO
+                if payment.sale_invoice_id and payment.timeline_stage in self._STAGES_WITH_INVOICE
                 else 0.0
             )
             payment.sale_invoice_paid = (
@@ -562,7 +564,9 @@ class AccountPayment(models.Model):
 
     @api.onchange('timeline_stage')
     def _onchange_timeline_stage(self):
-        if self.timeline_stage not in self._STAGES_WITH_SO:
+        invoice_stage = self.sale_invoice_id.timeline_stage
+        if (self.timeline_stage not in self._STAGES_WITH_INVOICE
+                or (invoice_stage and (invoice_stage == 'reg') != (self.timeline_stage == 'reg'))):
             self.sale_invoice_id = False
             self.sale_order_id = False
 
@@ -581,11 +585,13 @@ class AccountPayment(models.Model):
                 continue
             if not payment.mou_id or not payment.timeline_stage:
                 raise UserError('No. MOU dan Tahapan harus diisi bersamaan.')
-            if payment.timeline_stage not in self._STAGES_WITH_SO:
+            if payment.timeline_stage not in self._STAGES_WITH_INVOICE:
                 continue
 
             invoice = payment.sale_invoice_id
             if not invoice:
+                if payment.timeline_stage not in self._STAGES_WITH_SO:
+                    continue
                 raise UserError('Pembayaran DP/BP harus memilih Sales Invoice.')
             if invoice.state != 'posted' or invoice.move_type != 'out_invoice':
                 raise UserError(f'Invoice {invoice.name} belum di-posting.')
@@ -603,7 +609,7 @@ class AccountPayment(models.Model):
         """Kurangi Sales Invoice yang dipilih. Payment tanpa jurnal entry hanya ditautkan."""
         for payment in self:
             invoice = payment.sale_invoice_id
-            if payment.timeline_stage not in self._STAGES_WITH_SO or not invoice:
+            if payment.timeline_stage not in self._STAGES_WITH_INVOICE or not invoice:
                 continue
             payment.invoice_ids = [(4, invoice.id)]
             payment_lines = payment.move_id.line_ids.filtered(
@@ -658,7 +664,8 @@ class AccountPayment(models.Model):
         return res
 
     def action_draft(self):
-        so_payments = self.filtered(lambda pay: pay.timeline_stage in self._STAGES_WITH_SO)
+        so_payments = self.filtered(
+            lambda pay: pay.timeline_stage in self._STAGES_WITH_INVOICE and pay.sale_invoice_id)
         so_payments.move_id.line_ids.remove_move_reconcile()
         res = super().action_draft()
         self._sync_mou_tracking()
