@@ -34,23 +34,41 @@ class DraftMaklon(models.Model):
                 picked[rec.mou_id.id] = rec
         return picked
 
+    @api.depends(
+        'brand_reg_ids.state',
+        'produk_reg_ids.state', 'produk_reg_ids.product_line_ids.nie_number',
+        'halal_reg_ids.state',
+    )
     def _compute_registrasi_status(self):
         ids = self.ids
         brands = self._registrasi_pick('registrasi.brand', ('approved',), ids)
         nies = self._registrasi_pick('registrasi.produk', ('nie_issued',), ids)
         halals = self._registrasi_pick('halal.registrasi', ('sertifikat_terbit',), ids)
+        # Satu MOU bisa punya beberapa pendaftaran NIE: nomornya digabung dari semuanya.
+        produk = self.env['registrasi.produk'].sudo().search_fetch([('mou_id', 'in', ids)], ['mou_id'], order='id')
         lines = self.env['registrasi.produk.line'].sudo().search_fetch(
-            [('produk_id', 'in', [r.id for r in nies.values()])], ['produk_id', 'nie_number'])
-        numbers_by_produk = {}
+            [('produk_id', 'in', produk.ids)], ['produk_id', 'nie_number'], order='produk_id, sequence, id')
+        numbers_by_mou = {}
         for line in lines:
             if line.nie_number:
-                numbers_by_produk.setdefault(line.produk_id.id, []).append(line.nie_number)
+                numbers = numbers_by_mou.setdefault(line.produk_id.mou_id.id, [])
+                if line.nie_number not in numbers:
+                    numbers.append(line.nie_number)
         for mou in self:
             mou.reg_brand_state = brands[mou.id].state if mou.id in brands else 'none'
             mou.reg_nie_state = nies[mou.id].state if mou.id in nies else 'none'
             mou.reg_halal_state = halals[mou.id].state if mou.id in halals else 'none'
-            numbers = numbers_by_produk.get(nies[mou.id].id, []) if mou.id in nies else []
-            mou.reg_nie_numbers = ', '.join(n for n in numbers if n)
+            mou.reg_nie_numbers = ', '.join(numbers_by_mou.get(mou.id, []))
+
+    @api.model
+    def _refresh_registrasi_status(self):
+        """Hitung ulang semua status (membetulkan data yang tersimpan sebelum ada pemicu)."""
+        # Product NIE tanpa MoU Reference mengikuti MOU brandnya, supaya ikut terbaca di All MOU.
+        orphans = self.env['registrasi.produk'].sudo().search(
+            [('mou_id', '=', False), ('brand_registration_id.mou_id', '!=', False)])
+        for produk in orphans:
+            produk.mou_id = produk.brand_registration_id.mou_id
+        self.sudo().search([])._compute_registrasi_status()
 
     def write(self, vals):
         res = super().write(vals)

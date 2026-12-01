@@ -485,7 +485,7 @@ class ProductionPlanStage(models.Model):
             for line in lines:
                 need = line.product_qty * ratio
                 product = line.product_id
-                have = product.virtual_available - product.incoming_qty
+                have = stage.product_line_id._get_available_material(product)
                 if have < need - 1e-6:
                     short.append(f"{product.display_name}: perlu {need:g}, tersedia {max(have, 0):g}")
             if short:
@@ -722,7 +722,11 @@ class ProductionPlanStage(models.Model):
                 subtype_xmlid="mail.mt_note",
                 partner_ids=qc_users.partner_id.ids,
             )
-            stage._sync_workorder("pending")
+            # Waktu pemeriksaan QC ikut dihitung: timer tetap jalan (dinyalakan lagi bila
+            # sedang dijeda) sampai QC Lulus atau Gagal.
+            workorder = stage.workorder_id.with_context(from_production_stage=True)
+            if workorder and workorder.state not in ("done", "cancel"):
+                stage._start_workorder_timer(workorder)
             stage._notify_qc_users()
         return True
 

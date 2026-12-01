@@ -91,6 +91,17 @@ class ProductionPlanProductLine(models.Model):
         string="Perintah Produksi",
     )
 
+    def _get_available_material(self, material):
+        """Stok bahan yang boleh dipakai produk ini: on hand dikurangi kebutuhan keluar
+        pihak lain (tanpa barang yang masih akan datang). Bahan yang sudah dipesan
+        Perintah Produksi produk ini sendiri tetap dihitung tersedia."""
+        self.ensure_one()
+        own_moves = self.manufacturing_order_ids.move_raw_ids.filtered(
+            lambda m: m.product_id == material
+            and m.state in ("waiting", "confirmed", "partially_available", "assigned")
+        )
+        return material.virtual_available - material.incoming_qty + sum(own_moves.mapped("product_qty"))
+
     stage_ids = fields.One2many(
         "mrp.production.plan.stage",
         "product_line_id",

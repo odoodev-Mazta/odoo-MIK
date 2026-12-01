@@ -107,6 +107,15 @@
                         class="btn-secondary"
                         invisible="state in ('draft', 'nie_issued')"
                     />
+                    <!-- NIE ISSUED: revisi produk lewat tahapan persetujuan lagi -->
+                    <button
+                        name="action_reset_to_draft"
+                        string="Revisi (Kembali ke Draft)"
+                        type="object"
+                        class="btn-warning"
+                        invisible="state != 'nie_issued'"
+                        confirm="Kembali ke Draft untuk revisi? Persetujuan diulang dari awal, dan Data Produk diperbarui setelah Issue NIE lagi."
+                    />
 
                     <field
                         name="state"
@@ -275,7 +284,7 @@
                                    readonly="state not in ('draft', 'form_request', 'ro_drafting')">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="product_template_id"/>
+                                    <field name="product_template_id" options="{'no_create': True, 'no_open': True}"/>
 <!--                                    <field name="product_name"/>-->
                                     <field name="official_product_name"/>
                                     <field name="description"/>
@@ -339,17 +348,18 @@
                             <field name="product_line_ids" readonly="state != 'bpom_review'">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="product_template_id"/>
+                                    <field name="product_template_id" options="{'no_create': True, 'no_open': True}"/>
 <!--                                    <field name="product_name"/>-->
                                     <field name="official_product_name"/>
                                     <field name="primary_packaging"/>
                                     <field name="netto"/>
+                                    <field name="description" optional="show"/>
                                     <field name="product_name_revision_count"/>
                                     <field name="confirmation_counter"/>
                                     <field name="nie_number"/>
                                     <field name="nie_issued_date"/>
                                     <field name="nie_expired_date"/>
-                                    <field name="nie_product_id"/>
+                                    <field name="nie_product_id" options="{'no_open': True}"/>
                                 </list>
                             </field>
                         </page>

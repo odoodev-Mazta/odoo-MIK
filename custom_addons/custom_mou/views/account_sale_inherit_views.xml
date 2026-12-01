@@ -90,17 +90,17 @@
                        required="mou_id"
                        readonly="state != 'draft'"/>
                 <field name="sale_invoice_id" options="{'no_create': True}"
-                       invisible="timeline_stage not in ('dp', 'bp')"
+                       invisible="timeline_stage not in ('reg', 'dp', 'bp')"
                        required="timeline_stage in ('dp', 'bp')"
                        readonly="state != 'draft'"/>
                 <field name="sale_order_id" readonly="1"
-                       invisible="timeline_stage not in ('dp', 'bp') or not sale_order_id"/>
+                       invisible="timeline_stage not in ('reg', 'dp', 'bp') or not sale_order_id"/>
                 <field name="bukti_bayar_ids" widget="many2many_binary"
                        invisible="not mou_id"/>
             </xpath>
             <xpath expr="//sheet/group[1]" position="before">
                 <div class="alert alert-info" role="alert"
-                     invisible="timeline_stage not in ('dp', 'bp') or not sale_invoice_id">
+                     invisible="timeline_stage not in ('reg', 'dp', 'bp') or not sale_invoice_id">
                     <strong>Info Tagihan Invoice</strong>
                     <div class="d-flex flex-wrap gap-4 mt-1">
                         <span>Total Invoice:

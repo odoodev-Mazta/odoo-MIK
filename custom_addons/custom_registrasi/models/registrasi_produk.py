@@ -273,16 +273,8 @@ class RegistrasiProduk(models.Model):
     )
 
     def _get_available_brand_domain(self):
-        issued_brand_ids = self.env['registrasi.produk'].search([
-            ('state', '=', 'nie_issued'),
-        ]).mapped(
-            'brand_registration_id'
-        ).ids
-
-        return [
-            ('state', '=', 'approved'),
-            ('id', 'not in', issued_brand_ids),
-        ]
+        # Satu brand boleh didaftarkan berkali-kali (produk baru dengan brand yang sama).
+        return [('state', '=', 'approved')]
 
     # ────────────────────────────────────────────────────────────────────────
     # Computes
@@ -372,6 +364,9 @@ class RegistrasiProduk(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if not vals.get('mou_id') and vals.get('brand_registration_id'):
+                brand = self.env['registrasi.brand'].browse(vals['brand_registration_id'])
+                vals['mou_id'] = brand.mou_id.id
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'registrasi.produk'
@@ -740,12 +735,16 @@ class RegistrasiProduk(models.Model):
             rec.write({'halal_cert_attachment': False, 'halal_cert_fname': False})
 
     def action_issue_nie(self):
-        """BPOM Review → NIE Issued. Tiap baris menjadi Data Produk baru:
-        'Brand Official Product Name Primary Packaging Netto'."""
+        """BPOM Review → NIE Issued. Baris baru menjadi Data Produk
+        'Brand Official Product Name Primary Packaging Netto'; baris yang sudah punya
+        Data Produk (revisi) memperbarui produk tersebut."""
         for rec in self:
             rec._check_issue_nie()
             for line in rec.product_line_ids:
-                line._create_nie_product()
+                if line.nie_product_id:
+                    line._sync_nie_product()
+                else:
+                    line._create_nie_product()
             rec.write({
                 'state': 'nie_issued'
             })
@@ -809,13 +808,26 @@ class RegistrasiProduk(models.Model):
     # ────────────────────────────────────────────────────────────────────────
 
     def action_reset_to_draft(self):
-        """Reset to Draft (superuser / correction)."""
+        """Kembali ke Draft untuk perbaikan atau revisi (termasuk setelah NIE Issued).
+        Persetujuan diulang dari awal; Data Produk baru diperbarui saat Issue NIE lagi."""
         for rec in self:
-            rec.write({'state': 'draft'})
+            revision = rec.state == 'nie_issued'
+            # Penghitung revisi BPOM diulang dulu, supaya tidak langsung gagal otomatis lagi.
+            rec.product_line_ids.write({'confirmation_counter': 0, 'product_name_revision_count': 0})
+            rec.write({
+                'state': 'draft',
+                'approved_by_marketing': False, 'approved_date_marketing': False,
+                'approved_by_regulatory': False, 'approved_date_regulatory': False,
+                'approved_by_factory': False, 'approved_date_factory': False,
+                'submit_deadline': False, 'bpom_review_deadline': False,
+            })
             rec.message_post(
-                body=_('Record reset to Draft.'),
+                body=_('Revisi setelah NIE Issued: kembali ke Draft, persetujuan diulang.') if revision
+                else _('Record reset to Draft.'),
                 message_type='notification',
             )
+        return True
+
     def action_view_produk(self):
         """Smart button: open linked Odoo product."""
         self.ensure_one()

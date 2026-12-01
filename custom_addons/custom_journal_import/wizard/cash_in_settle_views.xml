@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_cash_in_settle_wizard_form" model="ir.ui.view">
+        <field name="name">cash.in.settle.wizard.form</field>
+        <field name="model">cash.in.settle.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Selesaikan Invoice Cash In">
+                <div class="alert alert-info" role="status">
+                    <field name="summary" nolabel="1"/>
+                </div>
+                <group>
+                    <field name="company_id" invisible="1"/>
+                    <field name="account_id" options="{'no_create': True}" placeholder="Penampungan Cash In"/>
+                </group>
+                <p class="text-muted">Invoice di-Post (penjualan tercatat). Yang punya tanggal pelunasan atau berstatus
+                    Lunas menjadi Paid, bayar sebagian menjadi Partial, sisanya Not Paid.</p>
+                <field name="move_ids">
+                    <list create="0">
+                        <field name="name"/>
+                        <field name="partner_id"/>
+                        <field name="invoice_date"/>
+                        <field name="amount_total" sum="Total"/>
+                        <field name="state"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_settle" type="object" string="Post &amp; Tandai Lunas" class="btn-primary"
+                            confirm="Post invoice dan catat pelunasannya sekarang?"/>
+                    <button special="cancel" string="Batal" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_cash_in_settle_wizard" model="ir.actions.act_window">
+        <field name="name">Selesaikan Cash In</field>
+        <field name="res_model">cash.in.settle.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Juga muncul di menu Actions pada daftar invoice (untuk yang dipilih saja). -->
+    <record id="action_cash_in_settle_selected" model="ir.actions.act_window">
+        <field name="name">Selesaikan Cash In</field>
+        <field name="res_model">cash.in.settle.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('account.group_account_user')), (4, ref('account.group_account_manager'))]"/>
+    </record>
+
+    <menuitem id="menu_cash_in_settle" name="Selesaikan Cash In"
+              parent="account.menu_finance_receivables" action="action_cash_in_settle_wizard"
+              groups="account.group_account_user,account.group_account_manager" sequence="91"/>
+</odoo>
