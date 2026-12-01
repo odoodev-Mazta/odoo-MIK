@@ -3,3 +3,9 @@ access_journal_import_wizard_user,journal.import.wizard user,model_journal_impor
 access_journal_import_wizard_manager,journal.import.wizard manager,model_journal_import_wizard,account.group_account_manager,1,1,1,1
 access_journal_import_line_user,journal.import.line user,model_journal_import_line,account.group_account_user,1,1,1,1
 access_journal_import_line_manager,journal.import.line manager,model_journal_import_line,account.group_account_manager,1,1,1,1
+access_cash_in_import_wizard_user,cash.in.import.wizard user,model_cash_in_import_wizard,account.group_account_user,1,1,1,1
+access_cash_in_import_wizard_manager,cash.in.import.wizard manager,model_cash_in_import_wizard,account.group_account_manager,1,1,1,1
+access_cash_in_import_line_user,cash.in.import.line user,model_cash_in_import_line,account.group_account_user,1,1,1,1
+access_cash_in_import_line_manager,cash.in.import.line manager,model_cash_in_import_line,account.group_account_manager,1,1,1,1
+access_cash_in_settle_wizard_user,cash.in.settle.wizard user,model_cash_in_settle_wizard,account.group_account_user,1,1,1,1
+access_cash_in_settle_wizard_manager,cash.in.settle.wizard manager,model_cash_in_settle_wizard,account.group_account_manager,1,1,1,1
