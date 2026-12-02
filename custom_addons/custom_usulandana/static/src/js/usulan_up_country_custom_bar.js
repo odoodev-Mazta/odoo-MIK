@@ -32,10 +32,10 @@ export class UsulanUpCountryDashboard extends Component {
     }
 
     async fetchStats() {
-        const data = await this.orm.call("usulan.up.country", "read_group", [
+        const data = await this.orm.call("usulan.up.country", "formatted_read_group", [
             [], // Ambil semua data
             ['state'],
-            ['state']
+            ['__count']
         ]);
 
         let counts = {
@@ -50,9 +50,9 @@ export class UsulanUpCountryDashboard extends Component {
 
         data.forEach(group => {
             if (counts[group.state] !== undefined) {
-                counts[group.state] += group.state_count;
+                counts[group.state] += group.__count;
             }
-            total += group.state_count;
+            total += group.__count;
         });
 
         this.state.counts = counts;

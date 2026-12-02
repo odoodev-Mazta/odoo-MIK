@@ -13,14 +13,14 @@ export class UsulanUsulanDanaDashboard extends Component {
         useEffect(() => { this.fetchStats(); }, () => [this.props.list.records.length]);
     }
     async fetchStats() {
-        const data = await this.orm.call("usulan.usulan.dana", "read_group", [[], ['state'], ['state']]);
+        const data = await this.orm.call("usulan.usulan.dana", "formatted_read_group", [[], ['state'], ['__count']]);
         let counts = { draft: 0, to_approve: 0, approve: 0, reject: 0, cancel: 0, rilis: 0 };
         let total = 0;
         data.forEach(g => {
             if (counts[g.state] !== undefined) {
-                counts[g.state] = g.state_count;
+                counts[g.state] = g.__count;
             }
-            total += g.state_count;
+            total += g.__count;
         });
         this.state.counts = counts;
         this.state.total = total;

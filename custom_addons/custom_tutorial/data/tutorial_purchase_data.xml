@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_pr" model="tutorial.guide">
+        <field name="name">Membuat Purchase Request (PR)</field>
+        <field name="category_id" ref="cat_purchase"/>
+        <field name="sequence">10</field>
+        <field name="summary">Meminta pembelian bahan atau kemasan, lengkap dengan vendor rekomendasi dan design.</field>
+        <field name="audience">Semua departemen yang membutuhkan barang; Approver PR</field>
+        <field name="menu_path">Purchase &#8594; Orders &#8594; Purchase Request</field>
+        <field name="body"><![CDATA[
+<h4>Membuat PR</h4>
+<ol>
+    <li>Buka <b>Purchase &#8594; Orders &#8594; Purchase Request</b>, klik <b>New</b>.</li>
+    <li>Ketik <b>nomor PR</b> di bagian judul. Nomor diketik sendiri dan tidak boleh sama dengan PR lain.</li>
+    <li>Pilih <b>Kebutuhan</b>:
+        <ul>
+            <li><b>Produksi</b>: bahan untuk produksi customer. Pilih <b>Customer</b> dan <b>No. MOU</b>; <b>Sales Order</b> boleh diisi.</li>
+            <li><b>Non Produksi</b>: kebutuhan umum atau tambah stok (tanpa customer dan MOU).</li>
+        </ul>
+    </li>
+    <li>Isi departemen, PIC, nomor WhatsApp, dan <b>Estimated Arrival Date</b>. Aktifkan <b>Urgent</b> bila mendesak. Lampiran dokumen bisa diunggah di kolom Attachments.</li>
+</ol>
+
+<h4>Rekomendasi vendor</h4>
+<ul>
+    <li>Setiap vendor tampil sebagai <b>kartu</b>: nama, alamat, telp/WA, email, website, jenis (online/offline). Jumlahnya tidak dibatasi.</li>
+    <li>Klik <b>Lihat Semua Vendor</b>, cari dan <b>centang</b> vendor yang diinginkan, lalu klik <b>Tambahkan ke PR</b> di atas daftar. Anda kembali ke PR dengan kartu vendor baru.</li>
+    <li>Klik titik tiga di kartu untuk <b>Ubah</b> (jenis online/offline) atau <b>Hapus</b>. Data alamat dan kontak diubah di <b>Contacts</b>, bukan di kartu.</li>
+    <li>Vendor yang belum ada harus dibuat dulu di Contacts.</li>
+</ul>
+
+<h4>Isi PR</h4>
+<ul>
+    <li>Tab <b>Products</b>: tambah baris (produk, deskripsi, qty, satuan, harga, pajak, tanggal). Untuk stiker atau label, pilih <b>Design</b> di baris itu: pilihannya hanya design berstatus <i>Done</i> yang sudah punya file final, untuk MOU yang sama. Kolom <b>File</b> memungkinkan mengunduh design-nya.</li>
+    <li>Tab <b>Item Setup</b>: item pendukung (bukan barang stok).</li>
+    <li>Tab <b>Alokasi Bulk</b>: hanya bila <b>Pembelian Bulk</b> diaktifkan, untuk membagi qty ke beberapa MOU.</li>
+</ul>
+
+<h4>Persetujuan</h4>
+<ol>
+    <li>Klik <b>Ajukan Approval</b>: status <i>Menunggu Approval</i>.</li>
+    <li>Approver PR menekan <b>Approve</b> (menjadi <i>Purchase Request</i>) atau <b>Tolak (Kembali ke Draft)</b>. Hanya anggota grup <i>PR Approver</i> yang melihat tombol ini.</li>
+    <li>PR berstatus <i>Purchase Request</i> siap dibuat PO: klik <b>Buat PO</b>. Tombol ini hilang bila PR sudah punya PO aktif.</li>
+    <li><b>Cancel PR</b> membatalkan; <b>Set to Draft</b> membuka kembali PR yang dibatalkan.</li>
+</ol>
+]]></field>
+    </record>
+
+    <record id="guide_po" model="tutorial.guide">
+        <field name="name">Membuat Purchase Order (PO) dari PR</field>
+        <field name="category_id" ref="cat_purchase"/>
+        <field name="sequence">20</field>
+        <field name="summary">Menarik satu atau beberapa PR ke PO, memilih vendor, mencetak, dan lanjut ke Usulan Dana.</field>
+        <field name="audience">Purchasing</field>
+        <field name="menu_path">Purchase &#8594; Orders &#8594; Requests for Quotation</field>
+        <field name="body"><![CDATA[
+<h4>Dua cara memulai</h4>
+<ul>
+    <li>Dari PR berstatus <i>Purchase Request</i>, klik <b>Buat PO</b>. RFQ terbuka dengan barang dan vendor rekomendasi sudah terisi.</li>
+    <li>Atau buat RFQ baru di menu Purchase, lalu di kolom <b>Pilih PR</b> klik dan pilih PR (boleh lebih dari satu). Pilih <b>Search More...</b> untuk daftar lengkap dengan customer, MOU, dan produk.</li>
+</ul>
+
+<h4>Langkah</h4>
+<ol>
+    <li>Ketik <b>nomor PQ/PO</b> di judul (diketik sendiri).</li>
+    <li>Pilih PR. Barangnya otomatis masuk ke tab produk; produk yang sama dari beberapa PR digabung.</li>
+    <li><b>Vendor</b>: kolom <b>Rekomendasi Vendor</b> berisi semua vendor yang direkomendasikan di PR. Pilih salah satu, atau isi kolom Vendor langsung.</li>
+    <li>Tab <b>Keterangan PR</b> memuat rincian per customer/MOU/PR: nomor PR, vendor per baris, produk, deskripsi, qty, <b>Design</b> (beserta file-nya) dari PR, dan alokasi stok.
+        <ul>
+            <li>Mengurangi <b>Qty</b> di sini membuat baris <b>Sisa PR</b> otomatis untuk qty yang tidak diambil.</li>
+            <li>Tombol <b>Ambil dari PR</b> menambah PR lain ke PO yang sudah ada.</li>
+        </ul>
+    </li>
+    <li>Tab <b>Item Setup</b> memuat item pendukung dari PR.</li>
+    <li>Atur tanggal, lalu konfirmasi PO seperti biasa.</li>
+</ol>
+
+<h4>Mencetak</h4>
+<p>Tombol <b>Print</b> membuka PDF di <b>tab baru</b> untuk dilihat dulu, lalu dicetak atau disimpan dari sana. Nama produk selalu tercetak, dengan deskripsi di bawahnya. Alamat gudang tujuan diambil dari pengaturan gudang (lihat panduan <i>Gudang dan Alamat Gudang</i>).</p>
+
+<h4>Menggabungkan RFQ</h4>
+<p>Pilih dua atau lebih RFQ dengan vendor dan mata uang sama di daftar, lalu Actions &#8594; <b>Merge</b>. RFQ asal bisa dikembalikan dengan <b>Batalkan Merge</b>.</p>
+
+<h4>Alokasi stok ke produk customer</h4>
+<p>Di tab Keterangan PR, kolom <b>Alokasi ke Produk</b> memindahkan stok barang yang diterima ke produk milik customer (misal stiker umum menjadi stiker customer). Berjalan otomatis saat penerimaan barang divalidasi, atau lewat tombol <b>Alokasikan</b>.</p>
+
+<h4>Setelah PO dikonfirmasi</h4>
+<p>Klik <b>Buat Usulan Dana</b> untuk mengajukan pembayarannya (lihat kategori <i>Usulan Dana &amp; Pembayaran</i>).</p>
+]]></field>
+    </record>
+</odoo>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_make_video" model="tutorial.guide">
+        <field name="name">Cara Membuat dan Memasang Video Tutorial</field>
+        <field name="category_id" ref="cat_start"/>
+        <field name="sequence">90</field>
+        <field name="summary">Untuk pembuat video: cara merekam, dan cara memasang videonya di Panduan.</field>
+        <field name="audience">Pembuat video / Pengelola Panduan</field>
+        <field name="menu_path">Panduan &#8594; Kelola &#8594; Panduan</field>
+        <field name="body"><![CDATA[
+<h4>1. Ambil naskahnya</h4>
+<p>Buka <b>Panduan &#8594; Kelola &#8594; Panduan</b>, pilih panduan yang akan direkam, lalu buka tab <b>Naskah Video</b>. Isinya perkiraan durasi, persiapan, dan tabel adegan: apa yang tampil di layar dan narasi yang dibacakan. Naskah ini hanya terlihat oleh Pengelola Panduan.</p>
+
+<h4>2. Persiapan rekaman</h4>
+<ul>
+    <li>Pakai <b>database staging</b> dengan <b>data fiktif</b>. Jangan merekam data pelanggan, harga, atau rekening yang asli.</li>
+    <li>Siapkan data contoh sesuai daftar "Persiapan" di naskah <i>sebelum</i> mulai merekam (misalnya MOU contoh, PR contoh, akun approver).</li>
+    <li>Resolusi layar 1920x1080, zoom browser 100&ndash;110%, sembunyikan bookmark dan tab pribadi, tutup notifikasi.</li>
+    <li>Gunakan headset atau mikrofon yang jelas, di ruangan yang tenang.</li>
+</ul>
+
+<h4>3. Merekam</h4>
+<ul>
+    <li>Alat: <b>Xbox Game Bar</b> (tekan <b>Win + G</b>, lalu Record) atau <b>OBS Studio</b>. Rekam jendela browser saja.</li>
+    <li>Ikuti urutan adegan. Satu video untuk satu panduan; usahakan 3&ndash;8 menit.</li>
+    <li>Bicara pelan, klik pelan, dan beri jeda sebentar sebelum berpindah halaman. Kalau salah, ulangi kalimat itu saja dan potong nanti.</li>
+    <li>Untuk alur yang melibatkan beberapa peran (misalnya approval), ganti akun di jendela incognito lalu tunjukkan jelas siapa yang sedang dipakai.</li>
+</ul>
+
+<h4>4. Mengunggah dan memasang</h4>
+<ol>
+    <li>Beri nama file <code>NN - Judul Panduan</code> (misal <code>11 - Membuat Purchase Request</code>).</li>
+    <li>Unggah ke <b>YouTube</b> dengan visibilitas <b>Unlisted</b>, atau ke Google Drive dengan akses "siapa saja yang memiliki link". Video yang berisi proses internal sebaiknya tidak dibuat Public.</li>
+    <li>Di Odoo: <b>Panduan &#8594; Kelola &#8594; Panduan</b>, buka panduannya, tab <b>Video</b>. Tempel <b>Link Video</b> (YouTube atau Google Drive), isi <b>Durasi</b>, dan simpan. Atau unggah file mp4 langsung di kolom <b>File Video</b> bila ukurannya kecil.</li>
+    <li>Cek di <b>Panduan &#8594; Baca Panduan</b>: kartu panduan menampilkan label <b>Video</b>, dan pemutar tampil di atas isi panduan. Filter <b>Ada Video</b> membantu melihat mana yang sudah punya video.</li>
+</ol>
+
+<h4>5. Urutan yang disarankan</h4>
+<ol>
+    <li>Mengenal Tampilan Odoo</li>
+    <li>Draft MOU dan MOU</li>
+    <li>Product NIE Registration</li>
+    <li>Membuat Purchase Request dan Membuat PO</li>
+    <li>Usulan Dana dan Plan Payment</li>
+    <li>Mengerjakan Tahap Produksi dan QC</li>
+</ol>
+<p>Setelah itu lanjutkan ke panduan lainnya sesuai kebutuhan tiap divisi.</p>
+
+<div class="alert alert-info" role="alert">
+    Bila tampilan Odoo berubah (tombol baru atau pindah menu), video dan panduan tertulisnya perlu diperbarui bersama-sama.
+</div>
+]]></field>
+    </record>
+</odoo>

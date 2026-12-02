@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_draft_mou" model="tutorial.guide">
+        <field name="name">Draft MOU dan MOU</field>
+        <field name="category_id" ref="cat_sales"/>
+        <field name="sequence">10</field>
+        <field name="summary">Mencatat kesepakatan dengan pelanggan, lalu menjadikannya MOU.</field>
+        <field name="audience">Sales / Marketing</field>
+        <field name="menu_path">E-Catalogue &#8594; Draft MOU &#8594; Draft</field>
+        <field name="body"><![CDATA[
+<h4>Membuat Draft MOU</h4>
+<ol>
+    <li>Buka <b>E-Catalogue &#8594; Draft MOU &#8594; Draft</b>, klik <b>New</b>.</li>
+    <li>Isi <b>Data Pelanggan</b>: nama pelanggan, jabatan, alamat, telp, email, KTP, dan NPWP (boleh dengan foto).</li>
+    <li>Isi <b>Informasi Lainnya</b>: brand, tanggal draft, tanggal mulai, dan tanggal berakhir.</li>
+    <li>Aktifkan <b>PPN</b> bila kesepakatan memakai PPN.</li>
+    <li>Tab <b>Detail Produk</b>: tambah baris produk (produk, jenis produk, kemasan, ukuran, satuan, qty, harga HNA, pajak, diskon, tahap, estimasi tanggal).</li>
+    <li>Tab <b>Dokumen Brand</b>: unggah dokumen yang diminta (Brand License Agreement, Surat Keterangan Penggunaan Merek, Sertifikat HAKI, Surat MOU).</li>
+</ol>
+
+<h4>Menjadikannya MOU</h4>
+<p>Setelah data lengkap, klik tombol <b>MOU</b> di atas form. Status berubah dari <i>Draft</i> menjadi <i>MOU</i>. Data yang sudah berstatus MOU muncul di menu <b>Draft MOU &#8594; MOU</b> dan bisa dipilih di Design, Registrasi, Sales Order, dan Purchase Request.</p>
+<ul>
+    <li><b>Reset to Draft</b> mengembalikan MOU ke Draft bila perlu diubah.</li>
+    <li><b>Repeat Order (Buat SO Baru)</b> (hanya di status MOU) membuat Sales Order baru bertanda Repeat Order dengan produk dari MOU ini.</li>
+</ul>
+
+<h4>Request dari Mazta Finance</h4>
+<p>Menu <b>Draft MOU &#8594; Request Mazta Finance</b> berisi Draft MOU yang datang otomatis dari Mazta Finance. Daftar ini <b>tidak punya tombol New</b>, karena datanya memang dikirim dari sistem lain. Setelah Draft MOU dijadikan MOU, nomornya dikabari balik ke Mazta Finance. Bila gagal terkirim, klik <b>Tarik Ulang</b> (atau <i>Tarik Ulang ke Mazta Finance</i> di dalam form).</p>
+
+<div class="alert alert-info" role="alert">
+    Tidak ada tombol <b>New</b>? Pastikan Anda membuka sub-menu <b>Draft</b>, bukan <b>Request Mazta Finance</b> atau <b>All MOU</b>.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_sales_stages" model="tutorial.guide">
+        <field name="name">Sales Order dan Tahapan Pembayaran</field>
+        <field name="category_id" ref="cat_sales"/>
+        <field name="sequence">20</field>
+        <field name="summary">Sales Order dari MOU dan empat tahapan pembayaran pelanggan.</field>
+        <field name="audience">Sales, Finance</field>
+        <field name="menu_path">Sales &#8594; Sales Order; MOU &#8594; Progress MOU</field>
+        <field name="body"><![CDATA[
+<h4>Tahapan pembayaran</h4>
+<p>Setiap invoice dan pembayaran pelanggan yang terkait MOU diberi <b>Tahapan</b>:</p>
+<table class="table table-sm">
+    <thead><tr><th>Tahapan</th><th>Artinya</th></tr></thead>
+    <tbody>
+        <tr><td>Biaya Registrasi</td><td>Biaya mendaftarkan produk/brand (BPOM).</td></tr>
+        <tr><td>Down Payment</td><td>Uang muka produksi.</td></tr>
+        <tr><td>Tagihan NIE</td><td>Tagihan terkait terbitnya NIE.</td></tr>
+        <tr><td>Balance Payment</td><td>Pelunasan sisa.</td></tr>
+    </tbody>
+</table>
+
+<h4>Langkah umum</h4>
+<ol>
+    <li>Pastikan MOU sudah berstatus <b>MOU</b> (lihat panduan <i>Draft MOU dan MOU</i>).</li>
+    <li>Buat <b>Sales Order</b> dan pilih <b>No. MOU</b>-nya (atau pakai tombol <i>Repeat Order</i> di MOU untuk SO yang produknya diambil dari MOU).</li>
+    <li>Buat <b>invoice</b> dari SO dan pilih <b>Tahapan</b>-nya.</li>
+    <li>Catat pembayaran, pilih <b>Tahapan</b> yang sama. Untuk <b>Down Payment</b> dan <b>Balance Payment</b>, pembayaran <b>wajib</b> memilih invoice SO-nya. Untuk <b>Biaya Registrasi</b>, memilih invoice <b>opsional</b>.</li>
+</ol>
+
+<h4>Memantau</h4>
+<p>Menu <b>MOU &#8594; Progress MOU</b> berisi <i>Tracking Timeline</i> dan <i>Progress per Pelanggan</i>: tahapan mana yang sudah dibayar tiap MOU.</p>
+
+<h4>Ke produksi</h4>
+<p>Dari Sales Order, tombol <b>Send to Plan Production</b> mengirim kebutuhan produksinya ke Production Planning (lihat panduan <i>Production Planning</i>).</p>
+]]></field>
+    </record>
+</odoo>

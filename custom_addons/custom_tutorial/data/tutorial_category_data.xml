@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="cat_start" model="tutorial.category">
+        <field name="name">1. Mulai Di Sini</field>
+        <field name="sequence">10</field>
+        <field name="description">Dasar memakai Odoo dan peta alur kerja</field>
+    </record>
+    <record id="cat_sales" model="tutorial.category">
+        <field name="name">2. Penjualan &amp; MOU</field>
+        <field name="sequence">20</field>
+        <field name="description">Draft MOU, MOU, Sales Order, tahapan pembayaran</field>
+    </record>
+    <record id="cat_design" model="tutorial.category">
+        <field name="name">3. Design</field>
+        <field name="sequence">30</field>
+        <field name="description">Usulan design dan approval</field>
+    </record>
+    <record id="cat_registration" model="tutorial.category">
+        <field name="name">4. Registrasi BPOM &amp; Halal</field>
+        <field name="sequence">40</field>
+        <field name="description">Brand, Product NIE, Halal</field>
+    </record>
+    <record id="cat_purchase" model="tutorial.category">
+        <field name="name">5. Pembelian (PR &amp; PO)</field>
+        <field name="sequence">50</field>
+        <field name="description">Purchase Request dan Purchase Order</field>
+    </record>
+    <record id="cat_finance" model="tutorial.category">
+        <field name="name">6. Usulan Dana &amp; Pembayaran</field>
+        <field name="sequence">60</field>
+        <field name="description">Usulan Dana, Plan Payment, cara bayar</field>
+    </record>
+    <record id="cat_production" model="tutorial.category">
+        <field name="name">7. Produksi &amp; QC</field>
+        <field name="sequence">70</field>
+        <field name="description">Planning produksi sampai QC dan selesai</field>
+    </record>
+    <record id="cat_accounting" model="tutorial.category">
+        <field name="name">8. Akuntansi</field>
+        <field name="sequence">80</field>
+        <field name="description">Import Cash In, Jurnal Umum, penomoran</field>
+    </record>
+    <record id="cat_inventory" model="tutorial.category">
+        <field name="name">9. Inventory &amp; Lainnya</field>
+        <field name="sequence">90</field>
+        <field name="description">Gudang, pengiriman, E-Catalogue, hak akses</field>
+    </record>
+</odoo>

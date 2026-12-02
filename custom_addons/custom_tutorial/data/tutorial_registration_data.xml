@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- ============================ DESIGN ============================ -->
+    <record id="guide_design" model="tutorial.guide">
+        <field name="name">Usulan Design dan Approval</field>
+        <field name="category_id" ref="cat_design"/>
+        <field name="sequence">10</field>
+        <field name="summary">Mengajukan design kemasan/stiker sampai disetujui dan form final diunggah.</field>
+        <field name="audience">Tim Design, Marketing, RO</field>
+        <field name="menu_path">Design &#8594; Design &#8594; Usulan / Approval</field>
+        <field name="body"><![CDATA[
+<h4>Membuat usulan</h4>
+<ol>
+    <li>Buka <b>Design &#8594; Design &#8594; Usulan</b>, klik <b>New</b>.</li>
+    <li>Pilih <b>No. MOU</b> (wajib). Pelanggan dan brand terisi dari MOU.</li>
+    <li>Tab <b>Produk</b>: isi nama produk, jenis kemasan, keterangan, dan lampiran per produk.</li>
+    <li>Unggah <b>File Design</b>. Tombol <b>Preview</b> menampilkannya dulu tanpa mengunduh.</li>
+    <li>Klik <b>Submit</b>: status menjadi <i>On Progress</i>.</li>
+</ol>
+
+<h4>Persetujuan bertahap</h4>
+<p>Klik <b>Ajukan ke Approval</b>. Dokumen persetujuan dibuat dan dikerjakan di <b>Design &#8594; Design &#8594; Approval</b> dengan urutan:</p>
+<ol>
+    <li><b>Approval Manager Marketing</b>: tombol <i>Approve (Marketing)</i></li>
+    <li><b>Approval Client</b>: tombol <i>Approve (Client)</i></li>
+    <li><b>Approval RO</b>: tombol <i>Approve (RO)</i></li>
+    <li><b>Upload Form Design</b>: unggah <i>Form Design Final</i>, lalu klik <i>Submit Form Design Final</i> (file final wajib ada)</li>
+    <li><b>Done</b></li>
+</ol>
+
+<h4>Revisi dan penolakan</h4>
+<ul>
+    <li><b>Minta Revisi</b> (di dokumen approval): approval direset, usulan kembali ke <i>On Progress</i>, dan jumlah revisi bertambah (terlihat di tab Revisi).</li>
+    <li><b>Reject</b>: wajib mengisi alasan penolakan.</li>
+    <li><b>Set to Draft</b> (di usulan): menghapus dokumen approval sebelumnya dan mengulang dari awal.</li>
+</ul>
+
+<div class="alert alert-info" role="alert">
+    Design yang berstatus <b>Done</b> dan sudah punya file final dapat dipilih per produk di <b>Purchase Request</b> (kolom Design), supaya bagian pembelian tahu design stiker atau label yang harus dipesan.
+</div>
+]]></field>
+    </record>
+
+    <!-- ============================ REGISTRASI ============================ -->
+    <record id="guide_reg_overview" model="tutorial.guide">
+        <field name="name">Alur Registrasi BPOM dan Halal (Ringkasan)</field>
+        <field name="category_id" ref="cat_registration"/>
+        <field name="sequence">10</field>
+        <field name="summary">Tiga registrasi yang saling terhubung dan cara memantaunya.</field>
+        <field name="audience">Regulatory Officer (RO), Marketing, Finance</field>
+        <field name="menu_path">Registrasi BPOM</field>
+        <field name="body"><![CDATA[
+<p>Aplikasi <b>Registrasi BPOM</b> punya empat menu:</p>
+<ol>
+    <li><b>Brand Registration</b>: mendaftarkan brand pelanggan ke BPOM. Harus <i>Approved</i> lebih dulu.</li>
+    <li><b>Product NIE Registration</b>: mendaftarkan produk (nomor izin edar / NIE) di bawah brand yang sudah <i>Approved</i>.</li>
+    <li><b>Halal Registration</b>: sertifikasi halal, dapat memakai data produk dari NIE yang sudah terbit.</li>
+    <li><b>All MOU</b> dan <b>Reporting</b>: memantau status brand, NIE, dan halal tiap MOU dalam satu daftar.</li>
+</ol>
+<p>Urutan kerjanya: <b>Brand disetujui &#8594; Product NIE (NIE Issued) &#8594; Halal</b>. Detail tiap tahap ada di tiga panduan berikutnya.</p>
+]]></field>
+    </record>
+
+    <record id="guide_reg_brand" model="tutorial.guide">
+        <field name="name">Brand Registration</field>
+        <field name="category_id" ref="cat_registration"/>
+        <field name="sequence">20</field>
+        <field name="summary">Mendaftarkan brand pelanggan ke BPOM, dari dokumen sampai disetujui.</field>
+        <field name="audience">Regulatory Officer (RO)</field>
+        <field name="menu_path">Registrasi BPOM &#8594; Brand Registration</field>
+        <field name="body"><![CDATA[
+<h4>Tahapan</h4>
+<p><b>Draft &#8594; Sub-Company Activation &#8594; Regulatory Submit &#8594; BPOM Verification &#8594; Approved</b> (atau <i>Rejected</i>).</p>
+
+<h4>Langkah</h4>
+<ol>
+    <li>Klik <b>New</b>, pilih MOU dan isi informasi brand. Pilih <b>Account Option</b> (akun MIK atau akun client).</li>
+    <li>Tab <b>Required Documents</b>: unggah empat dokumen (Electronic Brand License Agreement, Surat Keterangan Penggunaan Merek yang ditandatangani client, Sertifikat HAKI, Surat Pernyataan Merek yang ditandatangani Direktur MIK). Semuanya harus ada.</li>
+    <li>Klik <b>Proceed to Activation</b>.</li>
+    <li>Klik <b>Submit to BPOM</b>. Batas submit (<i>Submit Deadline</i>) dihitung otomatis.</li>
+    <li>Klik <b>BPOM Verifying</b> saat BPOM mulai memeriksa. Batas verifikasi dihitung otomatis.</li>
+    <li>Hasilnya: <b>Approve (NIE Granted)</b>, <b>Request Document Revision</b> (kembali untuk diperbaiki), atau <b>Mark as Rejected</b>.</li>
+</ol>
+
+<h4>Batas waktu (SLA)</h4>
+<p>Baik akun MIK maupun akun client memakai <b>14 hari</b> untuk submit dan 14 hari untuk verifikasi. Batas waktu yang sudah terlanjur terisi tidak berubah.</p>
+
+<div class="alert alert-info" role="alert">
+    Brand yang <b>Approved</b> bisa dipakai lagi untuk registrasi produk berikutnya. <b>Reset to Draft</b> mengembalikan registrasi ke awal bila ada yang perlu diulang.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_reg_nie" model="tutorial.guide">
+        <field name="name">Product NIE Registration</field>
+        <field name="category_id" ref="cat_registration"/>
+        <field name="sequence">30</field>
+        <field name="summary">Mendaftarkan produk ke BPOM: approval internal, pengajuan, pembayaran, sampai NIE terbit.</field>
+        <field name="audience">RO, Marketing, Factory Manager, Finance</field>
+        <field name="menu_path">Registrasi BPOM &#8594; Product NIE Registration</field>
+        <field name="body"><![CDATA[
+<h4>Tahapan</h4>
+<p><b>Draft &#8594; Form Request (Approval) &#8594; RO Drafting &#8594; Submitted to BPOM &#8594; Payment Request &#8594; BPOM Review &#8594; NIE Issued</b> (atau <i>Failed</i>).</p>
+
+<h4>Langkah</h4>
+<ol>
+    <li><b>Draft</b>: klik <b>New</b>, pilih Brand Registration yang sudah <i>Approved</i>, isi baris produk, lalu klik <b>Submit Form Request</b>.</li>
+    <li><b>Form Request</b>: tiga persetujuan berurutan. Tombolnya muncul satu per satu di atas form:
+        <b>Approve (Marketing)</b>, lalu <b>Approve (Regulatory)</b>, lalu <b>Approve (Factory Manager)</b>. Siapa yang sudah menyetujui terlihat di tab <i>Approval Status</i>. Setelah ketiganya, status otomatis menjadi <i>RO Drafting</i>.</li>
+    <li><b>RO Drafting</b>: isi <b>Official Product Name</b> di setiap baris produk, lalu klik <b>Confirm Name &amp; Submit to BPOM</b>. Batas submit dihitung 7 hari.</li>
+    <li><b>Submitted</b>: unggah dokumen PNBP, lalu klik <b>Request Payment (PNBP)</b>.</li>
+    <li><b>Payment Request</b>: Finance menekan <b>Confirm Payment &amp; Forward to BPOM</b>. Batas review BPOM dihitung 14 hari.</li>
+    <li><b>BPOM Review</b>: bila ada koreksi, klik <b>Re-Submit to BPOM</b>. Bila nama produk harus diganti, klik <b>Revise Product Name</b> (maksimal dua kali; status kembali ke RO Drafting). Bila disetujui, klik <b>Issue NIE</b> dan isi nomor NIE.</li>
+</ol>
+
+<h4>Setelah NIE terbit</h4>
+<ul>
+    <li>Data produk NIE dibuat atau diperbarui otomatis dari registrasi ini.</li>
+    <li>Isi baris produk terkunci. Bila perlu direvisi, klik <b>Revisi (Kembali ke Draft)</b>: persetujuan diulang dari awal, dan data produk diperbarui lagi setelah <i>Issue NIE</i>.</li>
+</ul>
+
+<div class="alert alert-info" role="alert">
+    <b>Tombol approval tidak muncul?</b> Lihat statusnya: tombol hanya ada saat <i>Form Request (Approval)</i>. Bila data dari revisi lama tersangkut, klik <b>Reset to Draft</b> lalu <b>Submit Form Request</b> lagi.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_reg_halal" model="tutorial.guide">
+        <field name="name">Halal Registration</field>
+        <field name="category_id" ref="cat_registration"/>
+        <field name="sequence">40</field>
+        <field name="summary">Mengurus sertifikat halal dari dokumen sampai sertifikat terbit dan perpanjangan.</field>
+        <field name="audience">RO</field>
+        <field name="menu_path">Registrasi BPOM &#8594; Halal Registration</field>
+        <field name="body"><![CDATA[
+<h4>Tahapan</h4>
+<p><b>Draft &#8594; Pengajuan Dokumen &#8594; Verifikasi Internal &#8594; Diajukan ke Lembaga &#8594; Audit Halal &#8594; Menunggu Keputusan &#8594; Sertifikat Terbit</b> (atau <i>Ditolak</i> / <i>Kadaluarsa</i>).</p>
+
+<h4>Mengisi data</h4>
+<ol>
+    <li>Klik <b>New</b>. Pilih <b>Product NIE Reference</b> (hanya NIE yang sudah terbit untuk MOU itu). Isi <b>Nama Brand</b>.</li>
+    <li>Tab <b>Lini Produk</b> terisi otomatis dari produk NIE. Lengkapi hanya <b>kategori bahan utama, status bahan, dan keterangan</b>.</li>
+    <li>Pilih lembaga sertifikasi (BPJPH, MUI, atau lembaga luar negeri) dan jenis halal.</li>
+    <li>Tab <b>Dokumen Persyaratan</b>: unggah enam dokumen (surat permohonan, legalitas usaha, daftar produk dan bahan baku, diagram alur proses, manual SJH/SHMS, dan sertifikat halal negara asal untuk produk import).</li>
+</ol>
+
+<h4>Menjalankan tahap</h4>
+<p>Klik tombol di atas form sesuai urutan: <b>Ajukan Dokumen</b> &#8594; <b>Verifikasi Internal</b> &#8594; <b>Ajukan ke Lembaga Sertifikasi</b> &#8594; <b>Proses Audit Halal</b> &#8594; <b>Audit Selesai - Tunggu Keputusan</b> &#8594; <b>Terbitkan Sertifikat Halal</b> (isi data sertifikat dan unggah sertifikat final).</p>
+<ul>
+    <li><b>Tolak / Minta Revisi</b> mencatat alasan; <b>Perbaiki (Kembali ke Draft)</b> mengulang dari awal.</li>
+    <li><b>Buat Perpanjangan</b> membuat registrasi perpanjangan dari sertifikat yang ada (riwayatnya di tab Riwayat Perpanjangan).</li>
+    <li>Menu <b>Hampir Kadaluarsa</b> dan <b>Kadaluarsa</b> menampilkan sertifikat yang perlu segera diperpanjang.</li>
+</ul>
+]]></field>
+    </record>
+
+    <record id="guide_reg_all_mou" model="tutorial.guide">
+        <field name="name">All MOU: Memantau Status Registrasi</field>
+        <field name="category_id" ref="cat_registration"/>
+        <field name="sequence">50</field>
+        <field name="summary">Satu daftar untuk melihat status brand, NIE, dan halal semua MOU.</field>
+        <field name="audience">RO, Marketing, Manajemen</field>
+        <field name="menu_path">Registrasi BPOM &#8594; All MOU</field>
+        <field name="body"><![CDATA[
+<p>Daftar <b>All MOU</b> menampilkan semua MOU berstatus MOU beserta:</p>
+<ul>
+    <li><b>Status Brand</b>: Belum Didaftarkan, Draft, ..., Approved, atau Rejected.</li>
+    <li><b>Status NIE</b>: tahap Product NIE yang paling maju untuk MOU itu.</li>
+    <li><b>No. NIE</b>: semua nomor NIE yang sudah terbit untuk MOU itu.</li>
+    <li><b>Status Halal</b>.</li>
+</ul>
+<p>Daftar ini hanya untuk dilihat (tidak ada tombol New dan tidak bisa diubah). Pembaruan status dilakukan di menu Brand, Product NIE, dan Halal; status di All MOU mengikuti otomatis.</p>
+<p>Gunakan kotak pencarian untuk mencari berdasarkan nomor MOU, customer, atau brand.</p>
+]]></field>
+    </record>
+</odoo>

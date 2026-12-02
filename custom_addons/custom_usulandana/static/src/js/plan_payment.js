@@ -48,8 +48,8 @@ export class PlanPaymentDashboard extends Component {
 
         const data = await this.orm.call(
             "usulan.plan.payment",
-            "read_group",
-            [domain, ['state', 'amount_total:sum'], ['state']]
+            "formatted_read_group",
+            [domain, ['state'], ['__count', 'amount_total:sum']]
         );
 
         const newCounts = { 'menggantung': 0, 'plan_payment': 0, 'reschedule': 0, 'cancel': 0, 'rilis': 0 };
@@ -61,13 +61,13 @@ export class PlanPaymentDashboard extends Component {
             const st = group.state;
 
             if (newCounts[st] !== undefined) {
-                newCounts[st] = group.state_count;
-                newAmounts[st] = group.amount_total || 0;
+                newCounts[st] = group.__count;
+                newAmounts[st] = group['amount_total:sum'] || 0;
 
-                newTotalCount += group.state_count;
+                newTotalCount += group.__count;
 
                 if (st !== 'cancel') {
-                    grandTotalAmount += (group.amount_total || 0);
+                    grandTotalAmount += (group['amount_total:sum'] || 0);
                 }
             }
         });
