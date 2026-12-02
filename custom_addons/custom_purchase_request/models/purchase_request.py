@@ -104,6 +104,20 @@ class PurchaseRequest(models.Model):
         string='Attachments'
     )
 
+    vendor_line_ids = fields.One2many(
+        'purchase.request.vendor', 'request_id', string='Rekomendasi Vendor',
+        help='Boleh lebih dari dua. Data vendor (alamat, kontak) diambil dari Contacts.',
+    )
+    vendor_ids = fields.Many2many(
+        'res.partner', 'purchase_request_vendor_rel', 'request_id', 'partner_id',
+        string='Vendor Rekomendasi', readonly=True,
+        help='Diisi otomatis dari Rekomendasi Vendor.',
+    )
+    vendor_normalized = fields.Boolean(
+        copy=False,
+        help='Vendor 1/2 lama sudah dipindahkan ke daftar Rekomendasi Vendor.',
+    )
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('to_approve', 'Menunggu Approval'),
@@ -323,8 +337,122 @@ class PurchaseRequest(models.Model):
             ]):
                 raise ValidationError(f'Nomor {rec.name} sudah dipakai.')
 
+    def _recommended_partners(self, company=None):
+        """Vendor rekomendasi PR (recordset partner, nama yang belum terdaftar).
+
+        PR baru memakai daftar Vendor Rekomendasi. PR lama (daftar kosong) memakai kolom Vendor 1/2:
+        partner yang namanya sama.
+        """
+        partners = self.env['res.partner']
+        unregistered = []
+        for request in self:
+            if request.vendor_ids or request.vendor_normalized:
+                partners |= request.vendor_ids
+                continue
+            names = {n.strip() for n in (request.recommended_vendor_1, request.recommended_vendor_2)
+                     if n and n.strip()}
+            for name in sorted(names):
+                found = self.env['res.partner'].search([
+                    ('name', '=ilike', name),
+                    ('company_id', 'in', [False, (company or request.company_id).id]),
+                ])
+                if found:
+                    partners |= found
+                else:
+                    unregistered.append(name)
+        return partners, sorted(set(unregistered), key=str.lower)
+
+    def _sync_vendor_ids(self):
+        """Daftar partner (vendor_ids) mengikuti kartu Rekomendasi Vendor."""
+        for rec in self:
+            partners = rec.vendor_line_ids.partner_id
+            if set(partners.ids) != set(rec.vendor_ids.ids):
+                rec.vendor_ids = [(6, 0, partners.ids)]
+            rec._mirror_vendor_names()
+
+    def _mirror_vendor_names(self):
+        """Laporan, timeline, dan export lama membaca kolom Vendor 1/2: isinya mengikuti dua vendor pertama."""
+        for rec in self.filtered(lambda r: r.vendor_normalized or r.vendor_ids):
+            vendors = rec.vendor_line_ids.sorted(lambda l: (l.sequence, l.id)).partner_id or rec.vendor_ids.sorted('id')
+            values = {
+                'recommended_vendor_1': vendors[0].name if vendors else False,
+                'recommended_vendor_2': vendors[1].name if len(vendors) > 1 else False,
+            }
+            if any(rec[key] != value for key, value in values.items()):
+                rec.write(values)
+
+    def action_view_all_vendors(self):
+        """Daftar lengkap vendor (alamat, kontak, website) untuk dilihat dan dicari."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Semua Vendor',
+            'res_model': 'res.partner',
+            'view_mode': 'list,form',
+            'views': [(self.env.ref('custom_purchase_request.view_partner_vendor_pick_list').id, 'list'), (False, 'form')],
+            'context': {'search_default_supplier': 1, 'create': False},
+            'target': 'new',
+        }
+
+    @api.model
+    def _normalize_legacy_vendors(self):
+        """Vendor 1/2 (teks) pada PR lama dipindahkan ke daftar Rekomendasi Vendor memakai data Contacts.
+
+        Partner dicari lewat nama; bila belum ada, dibuat dari data yang tertulis di PR. Berjalan sekali per PR.
+        """
+        Partner = self.env['res.partner']
+        vendor_tag = self.env['res.partner.category'].search([('name', '=', 'Vendor')], limit=1)
+        cache = {}
+
+        def resolve(name, address, phone, email, website):
+            key = ' '.join(name.split()).lower()
+            if key in cache:
+                return cache[key]
+            found = Partner.search([('name', '=ilike', ' '.join(name.split()))])
+            if found:
+                partner = found.sorted(lambda p: (-(p.supplier_rank or 0), p.id))[0]
+            else:
+                partner = Partner.create({
+                    'name': ' '.join(name.split()),
+                    'company_type': 'company',
+                    'street': address or False,
+                    'phone': phone or False,
+                    'email': email or False,
+                    'website': website or False,
+                    'supplier_rank': 1,
+                    'category_id': [(6, 0, vendor_tag.ids)],
+                })
+            cache[key] = partner
+            return partner
+
+        for request in self.search([('vendor_normalized', '=', False)]):
+            lines = []
+            seen = set()
+            if request.vendor_ids and not request.vendor_line_ids:
+                for partner in request.vendor_ids.sorted('id'):
+                    lines.append((partner, False))
+            elif not request.vendor_line_ids:
+                for index in (1, 2):
+                    name = (request['recommended_vendor_%s' % index] or '').strip()
+                    if name:
+                        lines.append((resolve(
+                            name, request['recommended_vendor_%s_address' % index],
+                            request['recommended_vendor_%s_phone' % index],
+                            request['recommended_vendor_%s_email' % index],
+                            request['recommended_vendor_%s_website' % index]),
+                            request['recommended_vendor_%s_type' % index]))
+            commands = []
+            for sequence, (partner, kind) in enumerate(lines, start=1):
+                if partner.id in seen:
+                    continue
+                seen.add(partner.id)
+                commands.append((0, 0, {'sequence': sequence, 'partner_id': partner.id, 'jenis': kind or False}))
+            request.write({'vendor_normalized': True, 'vendor_line_ids': commands})
+
     def write(self, vals):
         res = super().write(vals)
+        if 'vendor_ids' in vals:
+            self._mirror_vendor_names()
         if vals.get('attachment_ids'):
             self.message_post(
                 body="Attachment uploaded",
@@ -467,7 +595,10 @@ class PurchaseRequest(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'purchase.request'
                 ) or '/'
-        return super().create(vals_list)
+            vals.setdefault('vendor_normalized', True)
+        requests = super().create(vals_list)
+        requests._mirror_vendor_names()
+        return requests
 
     @api.depends('request_line_ids', 'request_line_ids.line_type', 'request_line_ids.product_id','request_line_ids.setup_item_id')
     def _compute_line_split(self):
@@ -622,6 +753,14 @@ class PurchaseRequestLine(models.Model):
     )
 
     date_planned = fields.Date(string='Scheduled Date')
+    design_id = fields.Many2one(
+        'design.approval', string='Design',
+        domain="[('state', '=', 'done'), ('attachment_form_fname', '!=', False)]",
+        help='Design final dari modul Design (status Done dan file final sudah diupload), '
+             'supaya bagian PO tahu design barang ini (mis. stiker/label).',
+    )
+    design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
+    design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
     sale_order_id = fields.Many2one(
         'sale.order', string='Sales Order',
         compute='_compute_sale_order_id', store=True, readonly=False, precompute=True,
@@ -723,3 +862,44 @@ class PurchaseRequestBulkMOULine(models.Model):
     def _compute_subtotal(self):
         for rec in self:
             rec.price_subtotal = rec.qty * rec.price_unit
+
+
+class PurchaseRequestVendor(models.Model):
+    _name = 'purchase.request.vendor'
+    _description = 'Rekomendasi Vendor pada Purchase Request'
+    _order = 'sequence, id'
+
+    request_id = fields.Many2one('purchase.request', required=True, ondelete='cascade', index=True)
+    sequence = fields.Integer(default=10)
+    partner_id = fields.Many2one('res.partner', string='Vendor', required=True)
+    jenis = fields.Selection([('online', 'Online'), ('offline', 'Offline')], string='Jenis')
+    street = fields.Char(related='partner_id.street', string='Alamat')
+    city = fields.Char(related='partner_id.city')
+    phone = fields.Char(related='partner_id.phone', string='No WA / Telp')
+    email = fields.Char(related='partner_id.email')
+    website = fields.Char(related='partner_id.website', string='Website')
+
+    @api.constrains('request_id', 'partner_id')
+    def _check_unique_vendor(self):
+        for line in self:
+            if self.search_count([('request_id', '=', line.request_id.id), ('partner_id', '=', line.partner_id.id),
+                                  ('id', '!=', line.id)]):
+                raise ValidationError('Vendor %s sudah ada di PR ini.' % line.partner_id.display_name)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        lines.request_id._sync_vendor_ids()
+        return lines
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'partner_id' in vals or 'sequence' in vals:
+            self.request_id._sync_vendor_ids()
+        return result
+
+    def unlink(self):
+        requests = self.request_id
+        result = super().unlink()
+        requests._sync_vendor_ids()
+        return result

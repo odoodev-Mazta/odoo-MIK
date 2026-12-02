@@ -84,15 +84,27 @@ class PurchaseRequestLineSync(models.Model):
             lines._propagate_new_lines()
         return lines
 
+    def _propagate_design(self):
+        """Design yang dipilih di PR ikut tampil di Keterangan PR pada PO."""
+        for line in self.filtered(lambda l: l.product_id and not l.display_type and l.line_type == 'product'):
+            line._po_rows(line.description, include_remainder=True).write({'design_id': line.design_id.id})
+
     def write(self, vals):
         watched = {'description', 'product_qty'}
-        if self.env.context.get('skip_pr_sync') or not watched & vals.keys():
+        if self.env.context.get('skip_pr_sync'):
             return super().write(vals)
+        if not watched & vals.keys():
+            result = super().write(vals)
+            if 'design_id' in vals:
+                self._propagate_design()
+            return result
         before = {line.id: (line.description, line.product_qty) for line in self}
         result = super().write(vals)
         for line in self:
             if line.product_id and not line.display_type and line.line_type == 'product':
                 line._propagate_changes(*before[line.id])
+        if 'design_id' in vals:
+            self._propagate_design()
         return result
 
     def _propagate_new_lines(self):
@@ -128,6 +140,7 @@ class PurchaseRequestLineSync(models.Model):
                     'sale_order_id': (line.sale_order_id or line.request_id.sale_order_id).id,
                     'product_id': line.product_id.id,
                     'description': line.description or False,
+                    'design_id': line.design_id.id,
                     'qty': line.product_qty,
                     'request_qty': line.product_qty,
                     'uom_id': uom.id,

@@ -110,10 +110,44 @@ class PurchaseOrder(models.Model):
 
     @api.onchange('purchase_request_ids')
     def _onchange_purchase_request_ids(self):
-        """Tombol X pada PR di bagian atas: PR itu dikeluarkan dari PO."""
-        removed = self.customer_line_ids.request_id - self.purchase_request_ids
+        """Pop-up Pilih PR: PR yang dipilih dimuat ke PO, PR yang dihapus dikeluarkan dari PO."""
+        loaded = self.customer_line_ids.request_id
+        removed = loaded - self.purchase_request_ids
         if removed:
             self._remove_requests(removed)
+        added = self.purchase_request_ids - loaded
+        if self.purchase_request_id in added and self.order_line:
+            added -= self.purchase_request_id  # PO lama: barangnya sudah ada
+        if added:
+            return self._load_requests_in_form(added)
+
+    def _load_requests_in_form(self, requests):
+        """Muat barang beberapa PR ke form PO (belum disimpan). Produk yang sama digabung."""
+        warning = self._warning_requests_in_use(requests)
+        first_load = not self.order_line and not self.customer_line_ids
+        for request in requests:
+            order_lines, setup_lines, customer_lines = self._prepare_request_lines(request)
+            for vals in order_lines:
+                existing = self.order_line.filtered(
+                    lambda l: not l.display_type and l.product_id.id == vals['product_id']
+                    and l.product_uom_id.id == vals['product_uom_id']
+                )[:1]
+                if existing:
+                    existing.product_qty += vals['product_qty']
+                else:
+                    self.order_line = [(0, 0, vals)]
+            if setup_lines:
+                self.setup_line_ids = [(0, 0, vals) for vals in setup_lines]
+            if customer_lines:
+                self.customer_line_ids = [(0, 0, vals) for vals in customer_lines]
+        if first_load:
+            self.currency_id = requests[0].currency_id
+        if not self.purchase_request_id:
+            self.purchase_request_id = requests[0]
+        self._sync_header_from_customer_lines()
+        self._autofill_vendor()
+        if warning:
+            return {'warning': {'title': 'PR sudah dipakai', 'message': warning}}
 
     def _inverse_purchase_request_ids(self):
         for order in self:
@@ -218,31 +252,17 @@ class PurchaseOrder(models.Model):
         return action
 
     @api.depends(
+        'purchase_request_id.vendor_ids',
         'purchase_request_id.recommended_vendor_1',
         'purchase_request_id.recommended_vendor_2',
+        'customer_line_ids.request_id.vendor_ids',
         'customer_line_ids.request_id.recommended_vendor_1',
         'customer_line_ids.request_id.recommended_vendor_2',
         'company_id',
     )
     def _compute_recommended_vendors(self):
         for order in self:
-            vendors = self.env['res.partner']
-            unregistered = []
-            names = {
-                name.strip()
-                for request in order.purchase_request_ids
-                for name in (request.recommended_vendor_1, request.recommended_vendor_2)
-                if name and name.strip()
-            }
-            for name in sorted(names):
-                partners = self.env['res.partner'].search([
-                    ('name', '=ilike', name),
-                    ('company_id', 'in', [False, order.company_id.id]),
-                ])
-                if partners:
-                    vendors |= partners
-                else:
-                    unregistered.append(name)
+            vendors, unregistered = order.purchase_request_ids._recommended_partners(order.company_id)
             order.recommended_vendor_ids = vendors
             order.recommended_vendor_note = ', '.join(unregistered)
 
@@ -293,8 +313,9 @@ class PurchaseOrder(models.Model):
         default_date = request.estimated_date or fields.Date.context_today(self)
         order_lines, setup_lines, customer_lines = [], [], []
 
-        def customer_vals(product, qty, uom, mou=False, sale_order=False, description=False):
+        def customer_vals(product, qty, uom, mou=False, sale_order=False, description=False, design=False):
             return {
+                'design_id': design.id if design else False,
                 'request_id': request.id,
                 'mou_id': mou.id if mou else False,
                 'customer_id': mou.nama_cust.id if mou else request.customer_id.id,
@@ -328,7 +349,7 @@ class PurchaseOrder(models.Model):
                 })
                 customer_lines.append(customer_vals(
                     line.product_id, line.product_qty, uom, request.mou_id, line.sale_order_id or request.sale_order_id,
-                    description=line.description))
+                    description=line.description, design=line.design_id))
         if request.is_bulk_purchase:
             for line in request.bulk_line_ids:
                 order_lines.append({
@@ -500,6 +521,7 @@ class PurchaseOrder(models.Model):
                 'mou_id': c.mou_id.id,
                 'customer_id': c.customer_id.id,
                 'sale_order_id': c.sale_order_id.id,
+                'design_id': c.design_id.id,
                 'product_id': c.product_id.id,
                 'description': c.description,
                 'qty': c.qty,
@@ -533,6 +555,21 @@ class PurchaseOrder(models.Model):
             for rfq in originals:
                 rfq.message_post(body=f'Merge ke {order.name} dibatalkan. RFQ ini aktif kembali.')
             order.message_post(body='Merge dibatalkan. RFQ asal aktif kembali.')
+
+    def _action_preview_report(self, report):
+        """Buka PDF di tab baru (preview, bisa dicek lalu dicetak), bukan langsung terunduh."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_url',
+            'url': '/report/pdf/%s/%s' % (report.report_name, self.id),
+            'target': 'new',
+        }
+
+    def print_quotation(self):
+        return self._action_preview_report(self.env.ref('purchase.report_purchase_quotation'))
+
+    def action_print_order(self):
+        return self._action_preview_report(self.env.ref('purchase.action_report_purchase_order'))
 
     def action_undo_merge(self):
         self.ensure_one()
@@ -602,15 +639,7 @@ class PurchaseOrder(models.Model):
             'setup_line_ids': [(0, 0, vals) for vals in setup_lines],
             'customer_line_ids': [(0, 0, vals) for vals in customer_lines],
         }
-        names = {
-            name.strip() for name in (request.recommended_vendor_1, request.recommended_vendor_2)
-            if name and name.strip()
-        }
-        partners = self.env['res.partner']
-        for name in names:
-            partners |= self.env['res.partner'].search([
-                ('name', '=ilike', name), ('company_id', 'in', [False, request.company_id.id]),
-            ])
+        partners = request._recommended_partners(request.company_id)[0]
         if len(partners) == 1 and 'partner_id' in fields_list:
             values['partner_id'] = partners.id
         res.update({key: value for key, value in values.items() if key in fields_list})

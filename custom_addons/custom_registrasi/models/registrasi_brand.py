@@ -174,14 +174,22 @@ class RegistrasiBrand(models.Model):
     def _compute_sla_days(self):
         for rec in self:
             if rec.account_option == 'mik':
-                rec.sla_submit_days = 7
-                rec.sla_verification_days = 7
+                rec.sla_submit_days = 14
+                rec.sla_verification_days = 14
             elif rec.account_option == 'client':
                 rec.sla_submit_days = 14
                 rec.sla_verification_days = 14
             else:
                 rec.sla_submit_days = 0
                 rec.sla_verification_days = 0
+
+    @api.model
+    def _refresh_sla_days(self):
+        """Hitung ulang SLA pada data yang sudah ada (kolom SLA tersimpan)."""
+        records = self.search([])
+        self.env.add_to_compute(self._fields['sla_submit_days'], records)
+        self.env.add_to_compute(self._fields['sla_verification_days'], records)
+        records.flush_recordset(['sla_submit_days', 'sla_verification_days'])
 
     @api.depends('produk_ids')
     def _compute_produk_count(self):

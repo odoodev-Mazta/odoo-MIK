@@ -7,6 +7,14 @@ class DesignApproval(models.Model):
     _description = 'Approval Design'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'date desc, id desc'
+    _rec_names_search = ['name', 'brand', 'usulan_id.name']
+
+    @api.depends('name', 'brand', 'usulan_id.product_line_ids.nama_produk')
+    def _compute_display_name(self):
+        """No. Approval - Brand - produknya, supaya mudah dipilih (mis. di Purchase Request)."""
+        for rec in self:
+            products = ', '.join(rec.usulan_id.product_line_ids.mapped('nama_produk')[:3])
+            rec.display_name = ' - '.join(p for p in (rec.name, rec.brand, products) if p)
 
     # ─────────────────────────────────────────────
     #  IDENTITAS
