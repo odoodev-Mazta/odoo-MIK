@@ -386,12 +386,12 @@ class PurchaseRequest(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Semua Vendor',
+            'name': 'Pilih Vendor untuk %s' % self.name,
             'res_model': 'res.partner',
             'view_mode': 'list,form',
             'views': [(self.env.ref('custom_purchase_request.view_partner_vendor_pick_list').id, 'list'), (False, 'form')],
-            'context': {'search_default_supplier': 1, 'create': False},
-            'target': 'new',
+            'context': {'search_default_supplier': 1, 'pr_request_id': self.id},
+            'target': 'current',
         }
 
     @api.model
@@ -862,6 +862,31 @@ class PurchaseRequestBulkMOULine(models.Model):
     def _compute_subtotal(self):
         for rec in self:
             rec.price_subtotal = rec.qty * rec.price_unit
+
+
+class ResPartner(models.Model):
+    _inherit = 'res.partner'
+
+    def action_add_to_purchase_request(self):
+        """Tombol di daftar Pilih Vendor: vendor yang dicentang ditambahkan ke PR yang sedang dibuka."""
+        request = self.env['purchase.request'].browse(self.env.context.get('pr_request_id') or 0).exists()
+        if not request:
+            raise UserError('Buka daftar ini lewat tombol "Lihat Semua Vendor" di Purchase Request.')
+        new = self - request.vendor_line_ids.partner_id
+        last = max(request.vendor_line_ids.mapped('sequence') or [0])
+        request.write({'vendor_line_ids': [
+            (0, 0, {'partner_id': partner.id, 'sequence': last + 10 * (index + 1)})
+            for index, partner in enumerate(new)
+        ]})
+        return {
+            'type': 'ir.actions.act_window',
+            'name': request.name,
+            'res_model': 'purchase.request',
+            'res_id': request.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'target': 'current',
+        }
 
 
 class PurchaseRequestVendor(models.Model):

@@ -43,23 +43,12 @@
 
             <xpath expr="//field[@name='partner_id']" position="before">
                 <field name="purchase_request_id" invisible="1"/>
-                <field name="purchase_request_ids" string="Pilih PR" colspan="2"
+                <field name="purchase_request_ids" string="Pilih PR" widget="many2many_tags"
                        readonly="state not in ('draft', 'sent')"
                        domain="[('state', '=', 'pr'), ('company_id', '=', company_id)]"
-                       options="{'no_create': True}"
-                       context="{'list_view_ref': 'custom_purchase_request.view_purchase_request_pick_list'}">
-                    <list>
-                        <control>
-                            <create string="Pilih PR"/>
-                        </control>
-                        <field name="name"/>
-                        <field name="customer_id"/>
-                        <field name="mou_id"/>
-                        <field name="product_summary"/>
-                        <field name="vendor_ids" widget="many2many_tags"/>
-                        <field name="state" widget="badge"/>
-                    </list>
-                </field>
+                       placeholder="Klik, lalu pilih PR (bisa lebih dari satu)"
+                       options="{'no_create': True, 'no_quick_create': True, 'no_open': True}"
+                       context="{'list_view_ref': 'custom_purchase_request.view_purchase_request_pick_list'}"/>
                 <field name="recommended_vendor_ids" invisible="1"/>
                 <field name="recommended_vendor_id" options="{'no_create': True, 'no_open': True}"
                        invisible="not recommended_vendor_ids"

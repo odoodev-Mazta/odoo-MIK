@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tutorial_category_user,tutorial.category user,model_tutorial_category,base.group_user,1,0,0,0
+access_tutorial_category_manager,tutorial.category manager,model_tutorial_category,custom_tutorial.group_tutorial_manager,1,1,1,1
+access_tutorial_guide_user,tutorial.guide user,model_tutorial_guide,base.group_user,1,0,0,0
+access_tutorial_guide_manager,tutorial.guide manager,model_tutorial_guide,custom_tutorial.group_tutorial_manager,1,1,1,1
