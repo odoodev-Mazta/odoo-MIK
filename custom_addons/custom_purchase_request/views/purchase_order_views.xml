@@ -7,6 +7,12 @@
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
 
+            <!-- Print PO: tampil dulu di tab baru (preview), bukan langsung terunduh. -->
+            <xpath expr="//header/button[@type='action'][@data-hotkey='k']" position="replace">
+                <button name="action_print_order" string="Print" type="object" groups="base.group_user"
+                        data-hotkey="k" invisible="state != 'purchase'"/>
+            </xpath>
+
             <xpath expr="//header/field[@name='state']" position="before">
                 <button name="action_undo_merge" string="Batalkan Merge" type="object"
                         invisible="not merged_from_ids or state not in ('draft', 'sent')"
@@ -36,12 +42,24 @@
             </xpath>
 
             <xpath expr="//field[@name='partner_id']" position="before">
-                <field name="purchase_request_id" string="Pilih PR" options="{'no_create': True}"
-                       readonly="state not in ('draft', 'sent')" invisible="customer_line_ids"/>
-                <field name="purchase_request_ids" string="No. PR" widget="many2many_tags"
-                       readonly="state not in ('draft', 'sent')" domain="[('id', '=', False)]"
-                       options="{'no_create': True, 'no_open': True}"
-                       invisible="not customer_line_ids"/>
+                <field name="purchase_request_id" invisible="1"/>
+                <field name="purchase_request_ids" string="Pilih PR" colspan="2"
+                       readonly="state not in ('draft', 'sent')"
+                       domain="[('state', '=', 'pr'), ('company_id', '=', company_id)]"
+                       options="{'no_create': True}"
+                       context="{'list_view_ref': 'custom_purchase_request.view_purchase_request_pick_list'}">
+                    <list>
+                        <control>
+                            <create string="Pilih PR"/>
+                        </control>
+                        <field name="name"/>
+                        <field name="customer_id"/>
+                        <field name="mou_id"/>
+                        <field name="product_summary"/>
+                        <field name="vendor_ids" widget="many2many_tags"/>
+                        <field name="state" widget="badge"/>
+                    </list>
+                </field>
                 <field name="recommended_vendor_ids" invisible="1"/>
                 <field name="recommended_vendor_id" options="{'no_create': True, 'no_open': True}"
                        invisible="not recommended_vendor_ids"
@@ -100,6 +118,10 @@
                                    readonly="is_remainder"/>
                             <field name="product_id" readonly="is_remainder"/>
                             <field name="description" readonly="is_remainder"/>
+                            <field name="design_id" options="{'no_create': True}" readonly="is_remainder" optional="show"/>
+                            <field name="design_file_name" column_invisible="1"/>
+                            <field name="design_file" widget="binary" filename="design_file_name" readonly="1"
+                                   string="File Design" optional="show"/>
                             <field name="qty" readonly="is_remainder"/>
                             <field name="is_remainder" string="Sisa PR"/>
                             <field name="uom_id" readonly="is_remainder"/>
