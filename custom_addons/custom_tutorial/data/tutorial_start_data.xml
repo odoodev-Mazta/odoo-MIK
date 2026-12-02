@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_basic" model="tutorial.guide">
+        <field name="name">Mengenal Tampilan Odoo</field>
+        <field name="category_id" ref="cat_start"/>
+        <field name="sequence">10</field>
+        <field name="summary">Cara membaca layar Odoo: menu, daftar, form, status, dan pencarian.</field>
+        <field name="audience">Semua pengguna, terutama yang baru mulai</field>
+        <field name="body"><![CDATA[
+<h4>1. Pilih perusahaan</h4>
+<p>Di pojok kanan atas ada nama perusahaan. Pastikan yang aktif <b>Mazta Industri Kosmetik</b>. Data tiap perusahaan terpisah, jadi data yang "hilang" sering hanya karena perusahaannya salah.</p>
+
+<h4>2. Membuka aplikasi</h4>
+<p>Klik ikon kotak-kotak di kiri atas untuk melihat semua aplikasi (E-Catalogue, Design, Registrasi BPOM, Purchase, Usulan Dana, Manufacturing, Accounting, Inventory, dan lain-lain). Menu tiap aplikasi ada di bar atas.</p>
+
+<h4>3. Daftar dan form</h4>
+<ul>
+    <li><b>Daftar</b>: tabel data. Klik satu baris untuk membuka <b>form</b>-nya.</li>
+    <li>Tombol <b>New</b> (Baru) di kiri atas daftar membuat data baru. Kalau tombol New tidak ada, daftar itu memang hanya untuk dilihat (contoh: All MOU, Request Mazta Finance).</li>
+    <li>Perubahan di form <b>tersimpan otomatis</b> saat Anda pindah halaman atau menekan tombol. Ikon awan di samping judul menandakan ada perubahan yang belum disimpan; klik ikon centang untuk menyimpan, ikon silang untuk membatalkan.</li>
+</ul>
+
+<h4>4. Status dan tombol</h4>
+<p>Di atas form ada <b>status bar</b> (Draft &#8594; ... &#8594; Selesai). Tombol di sebelah kirinya hanya muncul jika sesuai status. <b>Kalau tombol yang Anda cari tidak ada, lihat dulu statusnya</b>: biasanya dokumen belum atau sudah melewati tahap itu.</p>
+
+<h4>5. Riwayat dan lampiran (chatter)</h4>
+<p>Di bawah atau di sisi kanan form ada kolom <b>chatter</b>: riwayat perubahan, catatan, dan lampiran. Tulis catatan lewat <i>Log note</i>, kirim pesan lewat <i>Send message</i>.</p>
+
+<h4>6. Mencari dan memfilter</h4>
+<ul>
+    <li>Ketik di kotak pencarian lalu tekan Enter. Pilih jenis pencarian di bawah kotak bila ada beberapa.</li>
+    <li>Panah kecil di kanan kotak membuka <b>Filter</b> dan <b>Group By</b>.</li>
+    <li>Centang beberapa baris untuk menu <b>Actions</b> (cetak, ekspor, dan lain-lain).</li>
+</ul>
+
+<h4>7. Setelah ada pembaruan sistem</h4>
+<p>Tekan <b>Ctrl + Shift + R</b> untuk memuat ulang halaman, supaya tampilan dan tombol terbaru muncul.</p>
+
+<div class="alert alert-info" role="alert">
+    <b>Ada error atau tombol aneh?</b> Ambil screenshot seluruh layar (termasuk pesan error) lalu kirim ke admin beserta langkah yang tadi Anda lakukan.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_flow_map" model="tutorial.guide">
+        <field name="name">Peta Alur: dari Pelanggan sampai Barang Terkirim</field>
+        <field name="category_id" ref="cat_start"/>
+        <field name="sequence">20</field>
+        <field name="summary">Urutan besar pekerjaan, dan panduan mana yang dibaca di tiap langkah.</field>
+        <field name="audience">Semua pengguna</field>
+        <field name="body"><![CDATA[
+<p>Urutan di bawah adalah alur umum. Tidak semua pelanggan melewati semua langkah, dan beberapa langkah berjalan bersamaan.</p>
+<ol>
+    <li><b>Draft MOU &#8594; MOU</b> (aplikasi <i>E-Catalogue</i>): data pelanggan, brand, dan produk yang disepakati. Panduan: <i>Draft MOU dan MOU</i>.</li>
+    <li><b>Design</b> (aplikasi <i>Design</i>): design kemasan/stiker, disetujui bertahap sampai <i>Done</i>. Panduan: <i>Usulan Design dan Approval</i>.</li>
+    <li><b>Registrasi BPOM &amp; Halal</b> (aplikasi <i>Registrasi BPOM</i>): Brand, lalu Product NIE, lalu Halal. Panduan di kategori 4.</li>
+    <li><b>Sales Order dan pembayaran bertahap</b>: Biaya Registrasi, DP, Tagihan NIE, Balance Payment. Panduan: <i>Sales Order dan Tahapan Pembayaran</i>.</li>
+    <li><b>Purchase Request &#8594; Purchase Order</b> (aplikasi <i>Purchase</i>): membeli bahan dan kemasan. Panduan di kategori 5.</li>
+    <li><b>Usulan Dana &#8594; Plan Payment &#8594; pembayaran</b> (aplikasi <i>Usulan Dana</i>): mengajukan dan membayar. Panduan di kategori 6.</li>
+    <li><b>Production Planning &#8594; Perintah Produksi &#8594; QC</b> (aplikasi <i>Manufacturing</i>): memproduksi per tahap. Panduan di kategori 7.</li>
+    <li><b>Delivery</b> (aplikasi <i>Inventory</i>): barang jadi dikirim ke pelanggan.</li>
+    <li><b>Invoice dan penerimaan uang</b> (aplikasi <i>Accounting</i>): tagihan, pelunasan, jurnal. Panduan di kategori 8.</li>
+</ol>
+<div class="alert alert-info" role="alert">
+    Setiap dokumen punya status bar. Selama status belum sampai tahap berikutnya, dokumen di langkah berikutnya biasanya belum bisa dibuat atau diproses.
+</div>
+]]></field>
+    </record>
+</odoo>

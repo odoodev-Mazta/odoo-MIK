@@ -386,12 +386,12 @@ class PurchaseRequest(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Semua Vendor',
+            'name': 'Pilih Vendor untuk %s' % self.name,
             'res_model': 'res.partner',
             'view_mode': 'list,form',
             'views': [(self.env.ref('custom_purchase_request.view_partner_vendor_pick_list').id, 'list'), (False, 'form')],
-            'context': {'search_default_supplier': 1, 'create': False},
-            'target': 'new',
+            'context': {'search_default_supplier': 1, 'pr_request_id': self.id},
+            'target': 'current',
         }
 
     @api.model
@@ -755,12 +755,20 @@ class PurchaseRequestLine(models.Model):
     date_planned = fields.Date(string='Scheduled Date')
     design_id = fields.Many2one(
         'design.approval', string='Design',
-        domain="[('state', '=', 'done'), ('attachment_form_fname', '!=', False)]",
+        domain="[('state', '=', 'done'), ('has_form_file', '=', True)]",
         help='Design final dari modul Design (status Done dan file final sudah diupload), '
              'supaya bagian PO tahu design barang ini (mis. stiker/label).',
     )
     design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
     design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
+
+    def action_preview_design(self):
+        """Lihat design final di pop-up (bisa diunduh dari sana)."""
+        self.ensure_one()
+        if not self.design_id:
+            raise UserError('Pilih design dulu.')
+        return self.design_id.action_preview_form()
+
     sale_order_id = fields.Many2one(
         'sale.order', string='Sales Order',
         compute='_compute_sale_order_id', store=True, readonly=False, precompute=True,
@@ -862,6 +870,31 @@ class PurchaseRequestBulkMOULine(models.Model):
     def _compute_subtotal(self):
         for rec in self:
             rec.price_subtotal = rec.qty * rec.price_unit
+
+
+class ResPartner(models.Model):
+    _inherit = 'res.partner'
+
+    def action_add_to_purchase_request(self):
+        """Tombol di daftar Pilih Vendor: vendor yang dicentang ditambahkan ke PR yang sedang dibuka."""
+        request = self.env['purchase.request'].browse(self.env.context.get('pr_request_id') or 0).exists()
+        if not request:
+            raise UserError('Buka daftar ini lewat tombol "Lihat Semua Vendor" di Purchase Request.')
+        new = self - request.vendor_line_ids.partner_id
+        last = max(request.vendor_line_ids.mapped('sequence') or [0])
+        request.write({'vendor_line_ids': [
+            (0, 0, {'partner_id': partner.id, 'sequence': last + 10 * (index + 1)})
+            for index, partner in enumerate(new)
+        ]})
+        return {
+            'type': 'ir.actions.act_window',
+            'name': request.name,
+            'res_model': 'purchase.request',
+            'res_id': request.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+            'target': 'current',
+        }
 
 
 class PurchaseRequestVendor(models.Model):

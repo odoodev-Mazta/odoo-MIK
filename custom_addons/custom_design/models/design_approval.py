@@ -14,7 +14,8 @@ class DesignApproval(models.Model):
         """No. Approval - Brand - produknya, supaya mudah dipilih (mis. di Purchase Request)."""
         for rec in self:
             products = ', '.join(rec.usulan_id.product_line_ids.mapped('nama_produk')[:3])
-            rec.display_name = ' - '.join(p for p in (rec.name, rec.brand, products) if p)
+            number = rec.usulan_id.name if rec.name in (False, 'New', _('New')) else rec.name
+            rec.display_name = ' - '.join(p for p in (number or rec.name, rec.brand, products) if p)
 
     # ─────────────────────────────────────────────
     #  IDENTITAS
@@ -142,6 +143,16 @@ class DesignApproval(models.Model):
     attachment_form_fname = fields.Char(
         string='Nama File Form Design',
     )
+    has_form_file = fields.Boolean(
+        string='Ada File Final',
+        compute='_compute_has_form_file',
+        store=True,
+    )
+
+    @api.depends('attachment_form')
+    def _compute_has_form_file(self):
+        for rec in self:
+            rec.has_form_file = bool(rec.attachment_form)
 
     revisi_count = fields.Integer(
         related='usulan_id.revisi_count',

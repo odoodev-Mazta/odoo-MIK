@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_plan" model="tutorial.guide">
+        <field name="name">Production Planning: dari Rencana sampai Perintah Produksi</field>
+        <field name="category_id" ref="cat_production"/>
+        <field name="sequence">10</field>
+        <field name="summary">Menyusun rencana produksi, jadwal tiap tahap, dan membuat Perintah Produksi.</field>
+        <field name="audience">PPIC / Planner</field>
+        <field name="menu_path">Manufacturing &#8594; Production Planning &#8594; Planning</field>
+        <field name="body"><![CDATA[
+<h4>Tahapan Planning</h4>
+<p><b>Draft &#8594; Planned &#8594; Approved &#8594; Running &#8594; Done</b> (atau <i>Cancelled</i>).</p>
+
+<h4>Langkah</h4>
+<ol>
+    <li><b>Buat plan</b>: dari Sales Order klik <b>Send to Plan Production</b>, atau buka <b>Manufacturing &#8594; Production Planning &#8594; Planning</b> lalu <b>New</b>. Isi produk, qty produksi, dan tanggal mulai/selesai.</li>
+    <li>Klik <b>Check Material Availability</b>. Tab <i>Material Availability</i> menunjukkan bahan yang cukup atau kurang. Bahan kurang tidak menghalangi penyusunan jadwal, tapi tahap yang bahannya kurang tidak bisa dimulai nanti.</li>
+    <li>Klik <b>Buat Jadwal Proses</b> (status <i>Planned</i>). Sistem membuat rangkaian tahap untuk <b>setiap produk</b>: Penimbangan, Mixing (hanya produk lokal), Filling, Labeling &amp; Coding, Packing. Bila bahan kurang, muncul peringatan yang bisa diteruskan.</li>
+    <li>Tab <b>Jadwal Proses</b>: atur tanggal mulai dan selesai, <b>PIC</b> (boleh lebih dari satu), dan <b>mesin</b> tiap tahap. Tahap manual boleh tanpa mesin.</li>
+    <li>Klik <b>Validate Planning</b> untuk memeriksa jadwal dan kapasitas mesin, lalu <b>Approve Planning</b> (status <i>Approved</i>).</li>
+    <li>Klik <b>Buat Perintah Produksi</b>. Setiap produk mendapat Perintah Produksi sendiri dan plan menjadi <i>Running</i>. Tombol <b>Buka MO</b> di baris produk membuka Perintah Produksinya.</li>
+</ol>
+
+<h4>Mengubah rencana</h4>
+<ul>
+    <li><b>Reschedule</b>: menggeser jadwal plan yang berjalan.</li>
+    <li><b>Reset Planning</b>: mengembalikan plan ke awal (hanya sebelum produksi berjalan).</li>
+    <li>Tombol pecah produksi di baris produk memecah satu produk menjadi beberapa bagian bila produksi dilakukan bertahap.</li>
+</ul>
+
+<h4>Selesai</h4>
+<p>Plan menjadi <b>Done</b> bila semua tahap selesai dan semua Perintah Produksinya selesai. Bila plan terkait Sales Order, tombol <b>Buat Delivery Produk Jadi</b> membuat pengiriman barang jadinya. Tombol statistik <i>Perintah Produksi</i> dan <i>Delivery</i> di bagian atas membuka dokumen terkait.</p>
+
+<div class="alert alert-info" role="alert">
+    Tahap baru hanya bisa dikerjakan setelah plan berstatus <b>Running</b>, yaitu setelah Perintah Produksi dibuat.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_stage_qc" model="tutorial.guide">
+        <field name="name">Mengerjakan Tahap Produksi dan QC</field>
+        <field name="category_id" ref="cat_production"/>
+        <field name="sequence">20</field>
+        <field name="summary">Cara operator memulai tahap dan mengajukan QC, serta cara petugas QC memeriksa.</field>
+        <field name="audience">Operator produksi, Petugas QC</field>
+        <field name="menu_path">Manufacturing &#8594; Production Planning &#8594; Planning &#8594; tab Eksekusi Produksi; Quality Control &#8594; QC Queue</field>
+        <field name="body"><![CDATA[
+<h4>Status tiap tahap</h4>
+<p><b>Belum Mulai &#8594; Berjalan &#8594; Menunggu QC &#8594; Selesai</b>. Tahap berikutnya baru bisa dimulai setelah tahap sebelumnya <b>Selesai</b> (QC lulus).</p>
+
+<h4>Operator</h4>
+<ol>
+    <li>Buka plan, tab <b>Eksekusi Produksi</b>. Klik <b>Mulai</b> pada tahap yang gilirannya.
+        <ul>
+            <li>Bila muncul tombol <b>Bahan kurang - lihat detail</b>, tahap belum bisa dimulai: lihat bahan yang kurang dan pastikan stoknya masuk.</li>
+            <li>Bila belum ada PIC, karyawan Anda otomatis dicatat sebagai PIC.</li>
+        </ul>
+    </li>
+    <li>Saat tahap berjalan, Work Order-nya aktif dan <b>timer</b> menghitung waktu. Anda dapat menekan <b>Pause</b> dan <b>Start</b> di Work Order bila pekerjaan dijeda.</li>
+    <li>Pada tahap <b>Labeling &amp; Coding</b>, isi <b>No. Batch</b> dan <b>Tanggal Expired</b> (harus setelah hari ini). Tanggal expired terisi otomatis dari umur simpan produk bila ada.</li>
+    <li>Setelah pekerjaan selesai, klik <b>Ajukan QC</b>. Status menjadi <i>Menunggu QC</i>. <b>Timer tetap berjalan</b> selama QC, jadi waktu pemeriksaan ikut terhitung.</li>
+</ol>
+
+<h4>Petugas QC</h4>
+<ol>
+    <li>Buka <b>Manufacturing &#8594; Quality Control &#8594; QC Queue</b> untuk melihat tahap yang menunggu, atau tombol <b>Isi Parameter QC</b> / <b>Periksa</b> di plan.</li>
+    <li>Isi hasil tiap <b>parameter QC</b> (angka, ya/tidak, atau teks). Parameter berasal dari <b>QC Template</b> / <b>QC Parameter</b>; yang wajib harus terisi.</li>
+    <li>Isi <b>Qty Bagus</b> dan <b>Qty Reject</b>. Jumlahnya harus <b>pas</b>: tahap pertama sama dengan qty rencana, tahap berikutnya sama dengan Qty Bagus tahap sebelumnya. Contoh 50 barang: 25 bagus + 25 reject, atau 50 bagus + 0 reject.</li>
+    <li>Klik <b>QC Lulus</b> atau <b>QC Gagal</b>. Hanya petugas QC (atau Administrator) yang bisa menekannya.
+        <ul>
+            <li><b>QC Lulus</b>: tahap Selesai, timer berhenti, dan tahap berikutnya siap dimulai. Bila ada parameter di luar batas, sistem menyatakan QC gagal otomatis.</li>
+            <li><b>QC Gagal</b>: wajib mengisi alasan. Tahap kembali ke <i>Belum Mulai</i> untuk diulang dan jumlah pengulangan tercatat.</li>
+        </ul>
+    </li>
+</ol>
+
+<h4>Tahap terakhir (Packing)</h4>
+<p>Saat QC tahap terakhir lulus, Perintah Produksi produk itu <b>otomatis selesai</b>: hasil bagus masuk stok gudang dengan nomor batch dan tanggal expired dari tahap Coding. Bila semua produk dan tahap selesai, plan menjadi <b>Done</b>.</p>
+
+<h4>Laporan QC</h4>
+<p><b>QC Report</b> menampilkan riwayat pemeriksaan. <b>QC Schedule</b>, <b>QC Template</b>, dan <b>QC Parameter</b> dipakai untuk mengatur jadwal dan standar pemeriksaan.</p>
+]]></field>
+    </record>
+
+    <record id="guide_mo" model="tutorial.guide">
+        <field name="name">Perintah Produksi (MO) dan Work Order</field>
+        <field name="category_id" ref="cat_production"/>
+        <field name="sequence">30</field>
+        <field name="summary">Membuka Perintah Produksi dan Work Order yang dibuat dari plan.</field>
+        <field name="audience">PPIC, Operator, Gudang</field>
+        <field name="menu_path">Manufacturing &#8594; Operations &#8594; Manufacturing Orders</field>
+        <field name="body"><![CDATA[
+<p>Perintah Produksi (MO) <b>tidak dibuat manual</b>; ia dibuat dari plan lewat tombol <b>Buat Perintah Produksi</b>. Cara membukanya: tombol <b>Buka MO</b> di baris produk plan, atau menu <b>Manufacturing</b>.</p>
+<ul>
+    <li>Tab <b>Proses Produksi</b> di MO menampilkan tahap-tahap produksi dan tombol <b>Mulai</b>, <b>Ajukan QC</b>, <b>QC Lulus</b>, dan <b>QC Gagal</b>, sama seperti di plan.</li>
+    <li>Tab <b>Produk Lain di Plan</b> menunjukkan produk lain yang diproduksi dalam plan yang sama.</li>
+    <li><b>Work Order</b> dibuat otomatis saat tahap dimulai. Timer-nya dijalankan, dijeda, dan dihentikan oleh tahap; Anda boleh menjeda lewat tombol di Work Order.</li>
+    <li>MO diselesaikan otomatis saat QC tahap terakhir lulus, jadi <b>tidak perlu menekan Mark as Done</b> sendiri.</li>
+    <li>Bahan baku yang dibutuhkan mengikuti BoM produk. Kekurangan bahan akan terlihat saat <i>Check Material Availability</i> dan saat tahap dimulai.</li>
+</ul>
+<div class="alert alert-info" role="alert">
+    Hasil produksi langsung masuk ke stok gudang, sehingga pengiriman (Delivery) mengurangi stok itu.
+</div>
+]]></field>
+    </record>
+</odoo>

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_warehouse" model="tutorial.guide">
+        <field name="name">Gudang dan Alamat Gudang</field>
+        <field name="category_id" ref="cat_inventory"/>
+        <field name="sequence">10</field>
+        <field name="summary">Daftar gudang, dan cara mengisi alamat gudang yang tercetak di PO.</field>
+        <field name="audience">Admin Gudang, Purchasing</field>
+        <field name="menu_path">Inventory &#8594; Configuration &#8594; Warehouses</field>
+        <field name="body"><![CDATA[
+<h4>Gudang yang dipakai</h4>
+<p>Perusahaan <b>Mazta Industri Kosmetik</b> memakai tiga gudang: <b>Gudang MIK</b> (gudang utama, tujuan penerimaan PO), <b>Gudang Bahan Baku</b>, dan <b>Gudang Karantina</b>.</p>
+
+<h4>Mengisi alamat gudang (yang tercetak di PO)</h4>
+<ol>
+    <li>Buka <b>Inventory &#8594; Configuration &#8594; Warehouses</b> dan pilih <b>Gudang MIK</b>.</li>
+    <li>Isi kolom <b>Address</b> dengan kontak yang alamatnya sudah lengkap. Bila belum ada kontaknya, buat dulu kontak (misal "Gudang MIK") di <b>Contacts</b> lengkap dengan alamat dan telp.</li>
+    <li>Simpan. Alamat ini muncul di cetakan PO / RFQ pada bagian alamat pengiriman.</li>
+</ol>
+<p>Cara lain: isi alamat perusahaan di <b>Settings &#8594; Companies</b>, karena gudang memakai kontak perusahaan bila kolom Address tidak diubah.</p>
+
+<h4>Tujuan penerimaan di PO</h4>
+<p>Kolom <b>Deliver To</b> di PO (misal <i>Gudang MIK: Receipts</i>) menentukan gudang tempat barang diterima, dan dengan demikian alamat yang tercetak.</p>
+]]></field>
+    </record>
+
+    <record id="guide_delivery" model="tutorial.guide">
+        <field name="name">Penerimaan Barang dan Pengiriman (Delivery)</field>
+        <field name="category_id" ref="cat_inventory"/>
+        <field name="sequence">20</field>
+        <field name="summary">Menerima barang dari PO dan mengirim barang jadi ke pelanggan.</field>
+        <field name="audience">Admin Gudang</field>
+        <field name="menu_path">Inventory &#8594; Operations</field>
+        <field name="body"><![CDATA[
+<h4>Penerimaan (Receipt)</h4>
+<ol>
+    <li>Setelah PO dikonfirmasi, penerimaannya muncul di <b>Inventory &#8594; Operations &#8594; Receipts</b>.</li>
+    <li>Buka penerimaan, isi jumlah yang benar-benar diterima, lalu klik <b>Validate</b>.</li>
+    <li>Bila baris Keterangan PR di PO punya <i>Alokasi ke Produk</i>, barang yang masuk otomatis dipindahkan menjadi produk customer.</li>
+</ol>
+
+<h4>Pengiriman barang jadi (Delivery)</h4>
+<ol>
+    <li>Setelah produksi berjalan, di plan klik <b>Buat Delivery Produk Jadi</b> (butuh plan terkait Sales Order). Delivery dibuat dari Sales Order itu.</li>
+    <li>Buka <b>Inventory &#8594; Operations &#8594; Deliveries</b>, isi jumlah yang dikirim, lalu <b>Validate</b>. Stok berkurang dari gudang tempat hasil produksi masuk.</li>
+    <li>Tombol statistik <i>Delivery</i> di plan membuka pengiriman terkait.</li>
+</ol>
+
+<div class="alert alert-info" role="alert">
+    Hasil produksi langsung masuk ke stok gudang saat QC tahap terakhir lulus, jadi Delivery bisa dibuat setelah itu.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_ecatalogue" model="tutorial.guide">
+        <field name="name">E-Catalogue: Product View dan Master Data</field>
+        <field name="category_id" ref="cat_inventory"/>
+        <field name="sequence">30</field>
+        <field name="summary">Melihat katalog produk dan mengelola data brand pelanggan.</field>
+        <field name="audience">Sales, Marketing</field>
+        <field name="menu_path">E-Catalogue</field>
+        <field name="body"><![CDATA[
+<ul>
+    <li><b>E-Catalogue &#8594; E-Catalogue &#8594; Product View</b>: tampilan katalog produk berbentuk kartu yang bisa digeser. Klik produk untuk melihat detail (ukuran, MOQ, dan lain-lain).</li>
+    <li><b>Master Data Products</b>: mengelola data produk katalog. Hanya untuk pengelola E-Catalogue.</li>
+    <li><b>Master Brand &#8594; Brand Customer</b>: data brand milik pelanggan.</li>
+    <li><b>Draft MOU</b> dan <b>MOU</b>: lihat panduan <i>Draft MOU dan MOU</i>.</li>
+</ul>
+]]></field>
+    </record>
+
+    <record id="guide_access" model="tutorial.guide">
+        <field name="name">Hak Akses dan Peran Pengguna</field>
+        <field name="category_id" ref="cat_inventory"/>
+        <field name="sequence">40</field>
+        <field name="summary">Kenapa menu atau tombol tertentu tidak tampil, dan siapa yang mengaturnya.</field>
+        <field name="audience">Admin</field>
+        <field name="menu_path">Akses User &#8594; Peran Modul</field>
+        <field name="body"><![CDATA[
+<p>Menu dan tombol tertentu hanya tampil untuk peran tertentu. Beberapa contoh:</p>
+<ul>
+    <li><b>Approve / Tolak PR</b>: grup <i>PR Approver</i>.</li>
+    <li><b>QC Lulus / QC Gagal</b> dan menu <i>QC Queue</i>: grup <i>QC Produksi</i> (atau Administrator).</li>
+    <li><b>Reject Tax</b> di Usulan Dana: grup <i>Finance</i>.</li>
+    <li>Approval Registrasi: grup Product Marketing, Regulatory Officer, dan Factory Manager (disiapkan, tetapi tombol approval saat ini dapat dipakai siapa pun yang punya akses ke dokumennya).</li>
+    <li><b>Master Data Products</b> E-Catalogue: grup <i>E-Catalogue Manager</i>.</li>
+</ul>
+
+<h4>Mengatur akses</h4>
+<p>Admin membuka aplikasi <b>Akses User</b>: menu <b>Akses User</b> untuk mengatur menu tiap user (Lihat, Buat, Ubah, Hapus, Setuju), <b>Peran Modul</b> untuk memberi peran per modul, dan <b>Riwayat Approval</b> untuk melihat siapa menyetujui apa dan kapan.</p>
+
+<div class="alert alert-info" role="alert">
+    Menu atau tombol tidak muncul padahal statusnya sudah benar? Minta admin memeriksa peran Anda, lalu tekan <b>Ctrl + Shift + R</b>.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_other_modules" model="tutorial.guide">
+        <field name="name">Modul Lain: Customer Profile, R&amp;D, NIE, Project MOU</field>
+        <field name="category_id" ref="cat_inventory"/>
+        <field name="sequence">50</field>
+        <field name="summary">Gambaran singkat modul pendukung.</field>
+        <field name="audience">Sesuai kebutuhan</field>
+        <field name="body"><![CDATA[
+<ul>
+    <li><b>Customer Profile</b>: profil pelanggan (dokter) beserta rekomendasi produk.</li>
+    <li><b>RnD</b>: pencatatan formulasi dan percobaan (trial) formula di laboratorium.</li>
+    <li><b>NIE</b>: dashboard pemantauan masa berlaku NIE.</li>
+    <li><b>MOU &#8594; Project</b>: project per MOU, dipecah per Sales Order, dengan tanggal dari PR, PO, Plan Produksi, dan Delivery.</li>
+    <li><b>Agreement</b>: template perjanjian.</li>
+</ul>
+<p>Panduan langkah demi langkah untuk modul-modul ini akan ditambahkan oleh pengelola panduan (menu <b>Panduan &#8594; Kelola</b>) bila diperlukan.</p>
+]]></field>
+    </record>
+</odoo>
