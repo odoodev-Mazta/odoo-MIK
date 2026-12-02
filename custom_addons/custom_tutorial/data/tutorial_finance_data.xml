@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_ud" model="tutorial.guide">
+        <field name="name">Membuat dan Mengajukan Usulan Dana</field>
+        <field name="category_id" ref="cat_finance"/>
+        <field name="sequence">10</field>
+        <field name="summary">Mengajukan permintaan dana, persetujuan bertingkat, sampai jadi Plan Payment.</field>
+        <field name="audience">Pemohon, Head Dept, COO, CEO, Finance</field>
+        <field name="menu_path">Usulan Dana &#8594; Usulan &#8594; Usulan Dana</field>
+        <field name="body"><![CDATA[
+<h4>Alur</h4>
+<p><b>Draft &#8594; (Waiting Head Dept &#8594; Waiting COO &#8594; Waiting CEO) &#8594; Waiting Finance &#8594; Approved &#8594; Check Tax &#8594; Plan Payment &#8594; Rilis</b>. Tahap Head, COO, dan CEO hanya dilewati bila nominalnya tidak membutuhkannya.</p>
+
+<h4>Membuat usulan</h4>
+<ol>
+    <li>Buka <b>Usulan Dana &#8594; Usulan &#8594; Usulan Dana</b>, klik <b>New</b>. (Perjalanan dinas memakai <b>Usulan Up Country</b> di sub-menu yang sama.) Cara lain: dari PO yang sudah dikonfirmasi, klik <b>Buat Usulan Dana</b>; vendor dan barangnya terisi otomatis.</li>
+    <li>Isi PIC, tanggal, metode payment, dan keterangan. <b>Vendor boleh dikosongkan</b> untuk keperluan tanpa vendor (gaji, biaya operasional, dan lain-lain).</li>
+    <li>Isi baris barang atau item (produk atau setup item, qty, harga, pajak, akun).</li>
+    <li>Atur <b>termin pembayaran</b>: per item, atau per usulan dengan tombol <b>Atur Termin Pembayaran</b>. Total persentase termin harus <b>100%</b>.</li>
+    <li>Klik <b>Ajukan</b>.</li>
+</ol>
+
+<h4>Persetujuan</h4>
+<p>Sistem membaca <b>Approval Matrix</b> (Usulan Dana &#8594; Setup &#8594; Approval Matrix) berdasarkan total nominal, lalu menentukan siapa yang harus menyetujui. Dokumen yang menunggu persetujuan terkumpul di menu <b>Usulan Dana &#8594; Approval</b>. Tombol muncul sesuai tahap: <b>Approve (Head Dept)</b>, <b>Approve (COO)</b>, <b>Approve (CEO)</b>, lalu <b>Approve</b> oleh Finance. <b>Reject</b> menolak dokumen; <b>Set to Draft</b> mengembalikannya ke Draft.</p>
+
+<h4>Cek pajak</h4>
+<p>Setelah <i>Approved</i>, Finance menekan <b>Cek Tax</b>; dokumen pajak dibuat dan diperiksa di menu <b>Usulan &#8594; Cek Tax</b>. Bila ditolak (<b>Reject Tax</b>, hanya Finance dan wajib diisi alasannya), usulan kembali ke tahap persetujuan Head Dept.</p>
+
+<h4>Plan Payment</h4>
+<p>Setelah pajak selesai, klik <b>Buat Plan Payment</b>. Pembayarannya diatur di panduan <i>Plan Payment dan Cara Bayar</i>.</p>
+
+<div class="alert alert-info" role="alert">
+    <b>Buat Jurnal</b> membuka form Journal Entry yang sudah terhubung ke usulan ini, untuk mencatat pembayaran manual. Bila sudah ada jurnal draft untuk usulan ini, itulah yang dibuka.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_plan_payment" model="tutorial.guide">
+        <field name="name">Plan Payment dan Cara Bayar</field>
+        <field name="category_id" ref="cat_finance"/>
+        <field name="sequence">20</field>
+        <field name="summary">Menjadwalkan termin, memilih cara bayar, dan menyelesaikan pembayaran.</field>
+        <field name="audience">Finance</field>
+        <field name="menu_path">Usulan Dana &#8594; Plan Payment &#8594; Departemen</field>
+        <field name="body"><![CDATA[
+<h4>Status Plan Payment</h4>
+<p><b>Menggantung &#8594; Plan Payment &#8594; Rilis</b> (juga <i>Reschedule</i> dan <i>Cancel</i>).</p>
+
+<h4>Langkah</h4>
+<ol>
+    <li>Buka Plan Payment. Tab <b>Jadwal Pembayaran</b> berisi termin dengan deadline dan nominalnya.</li>
+    <li>Isi <b>Rencana Bayar</b> tiap termin, lalu klik <b>Set Plan</b>.</li>
+    <li>Pada termin yang akan dibayar, klik <b>Pilih Cara Bayar</b> dan pilih salah satu:
+        <ul>
+            <li><b>Vendor Bill</b>: membuat tagihan vendor yang dibayar lewat menu Accounting. Memerlukan vendor.</li>
+            <li><b>Journal Entry</b>: membuka jurnal manual yang sudah terhubung ke Usulan Dana. Cocok untuk kebutuhan tanpa vendor.</li>
+            <li><b>Bank Payment</b>: pilih bank; pembayaran keluar dibuat dan diposting otomatis. Vendor boleh kosong.</li>
+            <li><b>Credit Card</b>: pilih kartu; prosesnya sama dengan bank payment. Vendor boleh kosong.</li>
+        </ul>
+    </li>
+    <li>Bila jadwal berubah, klik <b>Reschedule</b>.</li>
+</ol>
+
+<h4>Selesai</h4>
+<p>Saat semua termin sudah dibayar, Plan Payment menjadi <b>Rilis</b>. Bila semua Plan Payment milik satu Usulan Dana sudah Rilis, Usulan Dana ikut menjadi <b>Rilis</b>.</p>
+
+<h4>Memantau</h4>
+<p>Menu <b>Usulan Dana &#8594; Plan Payment &#8594; Scheduling</b> berisi dashboard jadwal dan total pembayaran per minggu. Menu <b>Departemen</b> berisi daftar Plan Payment.</p>
+]]></field>
+    </record>
+</odoo>

@@ -25,11 +25,18 @@ class PurchaseOrderCustomerLine(models.Model):
     po_qty = fields.Float(string='Total di PO', compute='_compute_po_qty')
     design_id = fields.Many2one(
         'design.approval', string='Design',
-        domain="[('state', '=', 'done'), ('attachment_form_fname', '!=', False)]",
+        domain="[('state', '=', 'done'), ('has_form_file', '=', True)]",
         help='Design final barang ini, diambil dari PR.',
     )
     design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
     design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
+
+    def action_preview_design(self):
+        """Lihat design final di pop-up (bisa diunduh dari sana)."""
+        self.ensure_one()
+        if not self.design_id:
+            raise UserError('Belum ada design di baris ini.')
+        return self.design_id.action_preview_form()
     recommended_vendor_1 = fields.Char(related='request_id.recommended_vendor_1', string='Rekomendasi Vendor 1')
     recommended_vendor_2 = fields.Char(related='request_id.recommended_vendor_2', string='Rekomendasi Vendor 2')
     recommended_partner_ids = fields.Many2many(

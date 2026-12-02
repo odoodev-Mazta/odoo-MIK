@@ -52,6 +52,23 @@
         </field>
     </record>
 
+    <!-- Daftar di pop-up: Pilih Design Final (di baris PR / Keterangan PR) -->
+    <record id="view_design_final_pick_list" model="ir.ui.view">
+        <field name="name">design.approval.final.pick.list</field>
+        <field name="model">design.approval</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="usulan_id" string="No. Design"/>
+                <field name="brand"/>
+                <field name="partner_id" string="Pelanggan"/>
+                <field name="mou_id"/>
+                <field name="attachment_form_fname" string="File Design Final"/>
+                <field name="date" string="Tgl. Pengajuan"/>
+            </list>
+        </field>
+    </record>
+
     <!-- Daftar di pop-up: Pilih PR (di PO) -->
     <record id="view_purchase_request_pick_list" model="ir.ui.view">
         <field name="name">purchase.request.pick.list</field>
@@ -186,11 +203,12 @@
                                     <field name="display_type" column_invisible="1"/>
                                     <field name="product_id"/>
                                     <field name="description"/>
-                                    <field name="design_id" options="{'no_create': True}" optional="show"
-                                           domain="[('state', '=', 'done'), ('attachment_form_fname', '!=', False), ('mou_id', '=', parent.mou_id)] if parent.mou_id else [('state', '=', 'done'), ('attachment_form_fname', '!=', False)]"/>
-                                    <field name="design_file_name" column_invisible="1"/>
-                                    <field name="design_file" widget="binary" filename="design_file_name" readonly="1"
-                                           string="File" optional="show"/>
+                                    <field name="design_id" options="{'no_create': True, 'no_open': True}"
+                                           placeholder="Pilih design final"
+                                           context="{'list_view_ref': 'custom_purchase_request.view_design_final_pick_list'}"
+                                           domain="[('state', '=', 'done'), ('has_form_file', '=', True), ('mou_id', '=', parent.mou_id)] if parent.mou_id else [('state', '=', 'done'), ('has_form_file', '=', True)]"/>
+                                    <button name="action_preview_design" type="object" icon="fa-eye"
+                                            title="Preview Design Final" invisible="not design_id"/>
                                     <field name="sale_order_id" options="{'no_create': True}" optional="show"
                                            domain="[('mou_id', '=', parent.mou_id)] if parent.mou_id else []"/>
                                     <field name="product_qty"/>

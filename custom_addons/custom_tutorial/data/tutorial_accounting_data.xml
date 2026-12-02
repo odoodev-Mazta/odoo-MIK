@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="guide_cash_in" model="tutorial.guide">
+        <field name="name">Import Cash In (Invoice dan Pelunasan dari Excel)</field>
+        <field name="category_id" ref="cat_accounting"/>
+        <field name="sequence">10</field>
+        <field name="summary">Membuat invoice pelanggan dari file Cash In dan memperbarui status pelunasannya.</field>
+        <field name="audience">Accounting</field>
+        <field name="menu_path">Accounting &#8594; Customers &#8594; Import Cash In</field>
+        <field name="body"><![CDATA[
+<h4>Langkah</h4>
+<ol>
+    <li>Buka <b>Accounting &#8594; Customers &#8594; Import Cash In</b>.</li>
+    <li>Unggah file Excel Cash In. Biarkan <b>Langsung Post &amp; Tandai Lunas</b> tercentang (matikan bila hanya ingin invoice Draft).</li>
+    <li>Klik <b>Baca &amp; Preview</b>. Tidak ada yang tersimpan pada tahap ini.</li>
+    <li>Periksa daftar. Satu <b>No Invoice</b> di Excel menjadi satu invoice. Kolom <b>Customer</b> bisa diganti bila pencocokan nama salah; kosongkan untuk membuat customer baru.</li>
+    <li>Klik <b>Import &amp; Perbarui</b>.</li>
+</ol>
+
+<h4>Arti status di preview</h4>
+<table class="table table-sm">
+    <tbody>
+        <tr><td><b>Siap</b></td><td>Invoice baru, dibuat sebagai Draft lalu diselesaikan sesuai pembayaran.</td></tr>
+        <tr><td><b>Perlu Dicek</b></td><td>Ada yang perlu Anda lihat dulu (nama customer mirip, tanggal tebakan). Tetap dicentang, tapi periksa catatannya.</td></tr>
+        <tr><td><b>Perbarui Status</b></td><td>Invoice sudah pernah diimport (misal masih Draft), tapi di Excel terbaru sudah lunas atau sebagian. Statusnya diperbarui, tidak dobel.</td></tr>
+        <tr><td><b>Sudah Ada</b></td><td>Sudah diimport dan tidak ada perubahan. Dilewati.</td></tr>
+        <tr><td><b>Sudah di Jurnal</b></td><td>Uang masuknya sudah tercatat di Jurnal Umum. Tidak dicentang, karena di-Post bisa mencatat penjualan dua kali.</td></tr>
+        <tr><td><b>Bermasalah</b></td><td>Perbaiki di Excel lalu unggah ulang.</td></tr>
+    </tbody>
+</table>
+
+<h4>Aturan lunas</h4>
+<ul>
+    <li>Ada <b>tanggal pelunasan</b>, atau status <b>Lunas</b> (walau tanpa tanggal) = <b>lunas</b> (invoice menjadi Paid).</li>
+    <li>Ada pembayaran sebagian = <b>Partial</b>.</li>
+    <li>Belum dibayar = tetap <b>Draft</b>.</li>
+</ul>
+
+<h4>Hal penting</h4>
+<ul>
+    <li>Nomor invoice persis seperti di Excel. Isi tagihan invoice yang sudah ada <b>tidak diubah</b> lewat import ulang; bila nilainya berbeda dengan Excel, hanya dicatat di Catatan.</li>
+    <li>Pelunasan dicatat ke akun <b>Penampungan Cash In (11999990)</b>, bukan ke bank, supaya saldo bank tidak berubah. Akun lain dapat dipilih di <b>Akun Penerima Pelunasan</b> sebelum import. Saldo Penampungan perlu dibereskan accounting dengan jurnal penyesuaian.</li>
+    <li>Mem-Post invoice menambah penjualan. Periksa dulu agar tidak dobel dengan Jurnal Umum.</li>
+    <li>Upload ulang file yang lebih baru kapan saja untuk memperbarui status. Upload yang sama berkali-kali aman.</li>
+</ul>
+]]></field>
+    </record>
+
+    <record id="guide_cash_in_settle" model="tutorial.guide">
+        <field name="name">Selesaikan Cash In</field>
+        <field name="category_id" ref="cat_accounting"/>
+        <field name="sequence">20</field>
+        <field name="summary">Mem-Post dan menandai lunas invoice Cash In yang sudah ada tanpa upload ulang.</field>
+        <field name="audience">Accounting</field>
+        <field name="menu_path">Accounting &#8594; Customers &#8594; Selesaikan Cash In</field>
+        <field name="body"><![CDATA[
+<p>Menu ini bekerja pada invoice hasil import Cash In yang <b>sudah ada</b> di Odoo, memakai riwayat pembayaran yang tersimpan di Catatan invoice.</p>
+<ol>
+    <li>Buka <b>Selesaikan Cash In</b> (atau pilih invoice di daftar lalu Actions &#8594; <i>Selesaikan Cash In</i>).</li>
+    <li>Periksa invoice yang terpilih. Bawaannya semua invoice Cash In yang belum lunas.</li>
+    <li>Pilih akun penerima pelunasan bila tidak ingin memakai <i>Penampungan Cash In</i>, lalu jalankan.</li>
+</ol>
+<div class="alert alert-warning" role="alert">
+    Berbeda dengan Import Cash In, menu ini juga mem-Post invoice yang <b>belum dibayar</b> (menjadi Not Paid). Hapus dulu dari pilihan bila tidak diinginkan. Untuk pekerjaan rutin, gunakan <b>Import Cash In</b> dengan file terbaru.
+</div>
+]]></field>
+    </record>
+
+    <record id="guide_journal_import" model="tutorial.guide">
+        <field name="name">Import Jurnal Umum</field>
+        <field name="category_id" ref="cat_accounting"/>
+        <field name="sequence">30</field>
+        <field name="summary">Memasukkan jurnal umum dari Excel bulanan, dengan preview sebelum disimpan.</field>
+        <field name="audience">Accounting</field>
+        <field name="menu_path">Accounting &#8594; Accounting &#8594; Import Jurnal Umum</field>
+        <field name="body"><![CDATA[
+<ol>
+    <li>Buka <b>Accounting &#8594; Accounting &#8594; Import Jurnal Umum</b> dan unggah file Excel jurnal umum (sheet per bulan).</li>
+    <li>Klik <b>Baca &amp; Preview</b>. Periksa status tiap transaksi: <b>Siap</b>, <b>Sudah Ada</b> (duplikat), <b>Perlu Dicek</b>, atau <b>Bermasalah</b>.</li>
+    <li>Bila ada baris tanpa kode akun yang dikenal, sistem memakai akun sementara (suspense) supaya tidak hilang; perbaiki akunnya setelah import.</li>
+    <li>Klik import. Hasilnya berupa jurnal <b>Draft</b> di jurnal <b>Jurnal Umum Import (JU)</b>. Periksa, lalu Post.</li>
+</ol>
+<h4>Catatan</h4>
+<ul>
+    <li>Tanggal yang kosong memakai tanggal baris sebelumnya, dan ditandai <i>Perlu Dicek</i>.</li>
+    <li>Transaksi yang nomor dokumennya sudah ada (nomor Usulan Dana, invoice, dan lain-lain) memakai nomor itu sebagai nomor jurnal. Yang tanpa nomor diberi nomor saat di-Post.</li>
+    <li>Entri yang sudah pernah diimport dilewati, jadi file yang sama bisa diunggah ulang dengan aman.</li>
+</ul>
+]]></field>
+    </record>
+
+    <record id="guide_numbering" model="tutorial.guide">
+        <field name="name">Penomoran Jurnal dan Invoice</field>
+        <field name="category_id" ref="cat_accounting"/>
+        <field name="sequence">40</field>
+        <field name="summary">Bagaimana nomor jurnal dan invoice dibentuk, dan cara membuat invoice Registrasi atau Maklon.</field>
+        <field name="audience">Accounting</field>
+        <field name="menu_path">Accounting &#8594; Customers &#8594; Invoices; Journal Entries</field>
+        <field name="body"><![CDATA[
+<h4>Jurnal mengikuti nomor dokumen</h4>
+<ul>
+    <li>Jurnal yang terhubung ke <b>Usulan Dana</b> memakai <b>nomor Usulan Dana</b> itu. Pilih Usulan Dana di jurnal; selama masih Draft nomornya ikut berubah bila Usulan Dana diganti atau dikosongkan.</li>
+    <li>Bila nomor yang sama sudah dipakai, nomor diberi akhiran <b>(2)</b>.</li>
+    <li>Usulan Dana di jurnal bersifat <b>opsional</b>. Nomor yang Anda ketik sendiri tidak diubah.</li>
+</ul>
+
+<h4>Invoice Registrasi atau Maklon</h4>
+<ol>
+    <li>Buat invoice customer baru (tidak harus dari Sales Order).</li>
+    <li>Pilih <b>Jenis Invoice</b>: <b>Maklon / Produk</b> atau <b>Registrasi</b>.</li>
+    <li>Nomor dibuat otomatis per jenis dan reset tiap bulan, misalnya <code>INV-001/RGS/MIK/XII/2026</code> untuk registrasi dan <code>INV-001/MKL/MIK/XII/2026/00</code> untuk maklon, mengikuti bulan tanggal invoice.</li>
+    <li>Untuk <b>Registrasi</b>, pilih customer dan MOU: baris <b>BIAYA REGISTRASI - nama produk</b> (Rp 500.000, tanpa pajak) dibuat otomatis untuk tiap produk MOU saat disimpan. Tahapannya otomatis <i>Biaya Registrasi</i>.</li>
+</ol>
+<p>Invoice dari Import Cash In memakai nomor persis seperti di Excel, dan tidak ikut penomoran otomatis ini.</p>
+]]></field>
+    </record>
+</odoo>

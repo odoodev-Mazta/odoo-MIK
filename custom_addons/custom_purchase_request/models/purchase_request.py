@@ -755,12 +755,20 @@ class PurchaseRequestLine(models.Model):
     date_planned = fields.Date(string='Scheduled Date')
     design_id = fields.Many2one(
         'design.approval', string='Design',
-        domain="[('state', '=', 'done'), ('attachment_form_fname', '!=', False)]",
+        domain="[('state', '=', 'done'), ('has_form_file', '=', True)]",
         help='Design final dari modul Design (status Done dan file final sudah diupload), '
              'supaya bagian PO tahu design barang ini (mis. stiker/label).',
     )
     design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
     design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
+
+    def action_preview_design(self):
+        """Lihat design final di pop-up (bisa diunduh dari sana)."""
+        self.ensure_one()
+        if not self.design_id:
+            raise UserError('Pilih design dulu.')
+        return self.design_id.action_preview_form()
+
     sale_order_id = fields.Many2one(
         'sale.order', string='Sales Order',
         compute='_compute_sale_order_id', store=True, readonly=False, precompute=True,
