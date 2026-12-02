@@ -24,6 +24,8 @@
         'data/tutorial_production_data.xml',
         'data/tutorial_accounting_data.xml',
         'data/tutorial_inventory_data.xml',
+        'data/tutorial_video_guide_data.xml',
+        'data/tutorial_video_script_data.xml',
     ],
     'installable': True,
     'application': True,

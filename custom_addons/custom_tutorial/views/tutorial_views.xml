@@ -9,6 +9,7 @@
             <search string="Cari Panduan">
                 <field name="name" string="Panduan" filter_domain="['|', '|', '|', ('name', 'ilike', self), ('summary', 'ilike', self), ('menu_path', 'ilike', self), ('body', 'ilike', self)]"/>
                 <field name="category_id"/>
+                <filter string="Ada Video" name="has_video" domain="[('has_video', '=', True)]"/>
                 <filter string="Kategori" name="group_category" context="{'group_by': 'category_id'}"/>
             </search>
         </field>
@@ -22,6 +23,8 @@
                     group_edit="0" group_delete="0" records_draggable="0" quick_create="0">
                 <templates>
                     <t t-name="card">
+                        <field name="has_video" invisible="1"/>
+                        <span class="badge text-bg-success float-end" t-if="record.has_video.raw_value">Video</span>
                         <field name="name" class="fw-bold fs-5 mb-1"/>
                         <field name="summary" class="d-block mb-2"/>
                         <div class="text-muted small" t-if="record.menu_path.raw_value">
@@ -69,6 +72,11 @@
                             <field name="menu_path" invisible="not menu_path"/>
                         </group>
                     </group>
+                    <div invisible="not has_video" class="mb-3">
+                        <field name="has_video" invisible="1"/>
+                        <h4>Video <span class="text-muted fs-6"><field name="video_duration"/></span></h4>
+                        <field name="video_embed" nolabel="1" widget="html"/>
+                    </div>
                     <field name="body" nolabel="1" widget="html" options="{'embedded_components': false}"/>
                 </sheet>
             </form>
@@ -128,7 +136,25 @@
                             <field name="menu_path"/>
                         </group>
                     </group>
-                    <field name="body" widget="html" options="{'codeview': true}"/>
+                    <notebook>
+                        <page string="Isi Panduan" name="body">
+                            <field name="body" widget="html" options="{'codeview': true}"/>
+                        </page>
+                        <page string="Video" name="video">
+                            <group>
+                                <group>
+                                    <field name="video_url" widget="url" placeholder="https://youtu.be/..."/>
+                                    <field name="video_file" filename="video_filename"/>
+                                    <field name="video_filename" invisible="1"/>
+                                    <field name="video_duration" placeholder="4 menit"/>
+                                </group>
+                            </group>
+                            <field name="video_embed" nolabel="1" widget="html" invisible="not video_url and not video_file"/>
+                        </page>
+                        <page string="Naskah Video" name="script">
+                            <field name="video_script" widget="html" options="{'codeview': true}"/>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
