@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Vendor 1/2 lama pada PR dipindahkan ke daftar Rekomendasi Vendor (sekali per PR). -->
+    <function model="purchase.request" name="_normalize_legacy_vendors"/>
+</odoo>

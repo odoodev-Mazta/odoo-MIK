@@ -126,40 +126,45 @@
                         </group>
                     </group>
                     <group string="Rekomendasi Vendor">
-                        <field name="vendor_ids" nolabel="1" colspan="2"
-                               options="{'no_create': True}"
-                               context="{'list_view_ref': 'custom_purchase_request.view_partner_vendor_pick_list', 'search_default_supplier': 1}">
-                            <list>
-                                <control>
-                                    <create string="Tambah Vendor"/>
-                                </control>
-                                <field name="display_name" string="Vendor"/>
-                                <field name="street" string="Alamat"/>
-                                <field name="city" optional="hide"/>
-                                <field name="phone" string="No WA / Telp"/>
-                                <field name="email"/>
-                                <field name="website"/>
-                            </list>
+                        <div colspan="2" class="mb-2">
+                            <button name="action_view_all_vendors" type="object" string="Lihat Semua Vendor"
+                                    icon="fa-address-book-o" class="btn-secondary"/>
+                            <span class="text-muted ms-2">Tambahkan vendor sebanyak yang diperlukan; data lengkap diambil dari Contacts.</span>
+                        </div>
+                        <field name="vendor_line_ids" nolabel="1" colspan="2" mode="kanban">
+                            <kanban>
+                                <field name="sequence"/>
+                                <templates>
+                                    <t t-name="menu">
+                                        <a t-if="widget.editable" type="open" class="dropdown-item">Ubah</a>
+                                        <a t-if="widget.deletable" type="delete" class="dropdown-item">Hapus</a>
+                                    </t>
+                                    <t t-name="card">
+                                        <div class="fw-bold fs-5 mb-1"><field name="partner_id"/></div>
+                                        <div><span class="text-muted">Alamat: </span><field name="street"/></div>
+                                        <div><span class="text-muted">No WA / Telp: </span><field name="phone"/></div>
+                                        <div><span class="text-muted">Email: </span><field name="email"/></div>
+                                        <div><span class="text-muted">Website: </span><field name="website"/></div>
+                                        <div><span class="text-muted">Jenis: </span><field name="jenis"/></div>
+                                    </t>
+                                </templates>
+                            </kanban>
+                            <form>
+                                <group>
+                                    <group>
+                                        <field name="partner_id"/>
+                                        <field name="jenis"/>
+                                    </group>
+                                    <group>
+                                        <field name="street"/>
+                                        <field name="city"/>
+                                        <field name="phone"/>
+                                        <field name="email"/>
+                                        <field name="website"/>
+                                    </group>
+                                </group>
+                            </form>
                         </field>
-                    </group>
-                    <group invisible="not recommended_vendor_1 and not recommended_vendor_2">
-                        <separator string="Rekomendasi Vendor (data lama)"/>
-                        <group string="Rekomendasi 1">
-                            <field name="recommended_vendor_1"/>
-                            <field name="recommended_vendor_1_address"/>
-                            <field name="recommended_vendor_1_phone"/>
-                            <field name="recommended_vendor_1_email"/>
-                            <field name="recommended_vendor_1_website"/>
-                            <field name="recommended_vendor_1_type"/>
-                        </group>
-                        <group string="Rekomendasi 2">
-                            <field name="recommended_vendor_2"/>
-                            <field name="recommended_vendor_2_address"/>
-                            <field name="recommended_vendor_2_phone"/>
-                            <field name="recommended_vendor_2_email"/>
-                            <field name="recommended_vendor_2_website"/>
-                            <field name="recommended_vendor_2_type"/>
-                        </group>
                     </group>
                     <notebook>
                         <page string="Products">
