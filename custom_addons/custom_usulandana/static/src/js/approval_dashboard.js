@@ -31,19 +31,19 @@ export class ApprovalDanaDashboard extends Component {
 
         const data = await this.orm.call(
             "usulan.dana.approval",
-            "read_group",
+            "formatted_read_group",
             [
                 domain,
                 ['state'],
-                ['state']
+                ['__count']
             ]
         );
 
         const newCounts = {};
         let newTotal = 0;
         data.forEach(group => {
-            newCounts[group.state] = group.state_count;
-            newTotal += group.state_count;
+            newCounts[group.state] = group.__count;
+            newTotal += group.__count;
         });
 
         this.state.counts = newCounts;
