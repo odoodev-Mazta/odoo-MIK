@@ -190,7 +190,8 @@
     </record>
 
     <!-- ============================ MENU ============================ -->
-    <menuitem id="menu_tutorial_root" name="Panduan" sequence="5"/>
+    <menuitem id="menu_tutorial_root" name="Panduan" sequence="5"
+              web_icon="custom_tutorial,static/description/icon.png"/>
     <menuitem id="menu_tutorial_read" name="Baca Panduan" parent="menu_tutorial_root" action="action_tutorial_guide" sequence="1"/>
     <menuitem id="menu_tutorial_manage" name="Kelola" parent="menu_tutorial_root" sequence="9"
               groups="custom_tutorial.group_tutorial_manager"/>
