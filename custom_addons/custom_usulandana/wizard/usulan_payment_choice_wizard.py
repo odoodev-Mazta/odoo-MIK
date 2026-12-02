@@ -145,10 +145,7 @@ class UsulanPaymentChoiceWizard(models.TransientModel):
                     "Data Usulan Dana tidak ditemukan."
                 )
 
-            if not usulan.vendor_id:
-                raise UserError(
-                    "Vendor belum dipilih pada Usulan Dana."
-                )
+            # Vendor boleh kosong (gaji, biaya operasional, dll): pembayaran tanpa partner.
 
             # Ambil payment method dari jurnal
             payment_method_line = journal.outbound_payment_method_line_ids[:1]
@@ -163,7 +160,7 @@ class UsulanPaymentChoiceWizard(models.TransientModel):
             payment = self.env['account.payment'].create({
                 'payment_type': 'outbound',
                 'partner_type': 'supplier',
-                'partner_id': usulan.vendor_id.id,
+                'partner_id': usulan.vendor_id.id or False,
                 'amount': schedule.amount,
                 'currency_id': self.env.company.currency_id.id,
                 'date': fields.Date.context_today(self),
