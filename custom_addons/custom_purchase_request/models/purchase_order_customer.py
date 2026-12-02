@@ -23,6 +23,13 @@ class PurchaseOrderCustomerLine(models.Model):
     qty = fields.Float(string='Qty', default=1.0)
     uom_id = fields.Many2one('uom.uom', string='Unit')
     po_qty = fields.Float(string='Total di PO', compute='_compute_po_qty')
+    design_id = fields.Many2one(
+        'design.approval', string='Design',
+        domain="[('state', '=', 'done'), ('attachment_form_fname', '!=', False)]",
+        help='Design final barang ini, diambil dari PR.',
+    )
+    design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
+    design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
     recommended_vendor_1 = fields.Char(related='request_id.recommended_vendor_1', string='Rekomendasi Vendor 1')
     recommended_vendor_2 = fields.Char(related='request_id.recommended_vendor_2', string='Rekomendasi Vendor 2')
     recommended_partner_ids = fields.Many2many(
@@ -195,21 +202,11 @@ class PurchaseOrderCustomerLine(models.Model):
         self._sync_remainders(keys)
         return result
 
-    @api.depends('request_id.recommended_vendor_1', 'request_id.recommended_vendor_2', 'order_id.company_id')
+    @api.depends('request_id.vendor_ids', 'request_id.recommended_vendor_1', 'request_id.recommended_vendor_2',
+                 'order_id.company_id')
     def _compute_recommended_partner_ids(self):
         for line in self:
-            partners = self.env['res.partner']
-            names = {
-                name.strip()
-                for name in (line.request_id.recommended_vendor_1, line.request_id.recommended_vendor_2)
-                if name and name.strip()
-            }
-            for name in sorted(names):
-                partners |= self.env['res.partner'].search([
-                    ('name', '=ilike', name),
-                    ('company_id', 'in', [False, line.order_id.company_id.id]),
-                ])
-            line.recommended_partner_ids = partners
+            line.recommended_partner_ids = line.request_id._recommended_partners(line.order_id.company_id)[0]
 
     @api.depends('request_id')
     def _compute_vendor_choice_id(self):

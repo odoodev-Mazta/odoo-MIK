@@ -104,6 +104,12 @@ class PurchaseRequest(models.Model):
         string='Attachments'
     )
 
+    vendor_ids = fields.Many2many(
+        'res.partner', 'purchase_request_vendor_rel', 'request_id', 'partner_id',
+        string='Vendor Rekomendasi',
+        help='Boleh lebih dari dua. Dipilih lewat tombol Tambah Vendor; data lengkapnya dari Contacts.',
+    )
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('to_approve', 'Menunggu Approval'),
@@ -323,8 +329,44 @@ class PurchaseRequest(models.Model):
             ]):
                 raise ValidationError(f'Nomor {rec.name} sudah dipakai.')
 
+    def _recommended_partners(self, company=None):
+        """Vendor rekomendasi PR (recordset partner, nama yang belum terdaftar).
+
+        PR baru memakai daftar Vendor Rekomendasi. PR lama (daftar kosong) memakai kolom Vendor 1/2:
+        partner yang namanya sama.
+        """
+        partners = self.env['res.partner']
+        unregistered = []
+        for request in self:
+            if request.vendor_ids:
+                partners |= request.vendor_ids
+                continue
+            names = {n.strip() for n in (request.recommended_vendor_1, request.recommended_vendor_2)
+                     if n and n.strip()}
+            for name in sorted(names):
+                found = self.env['res.partner'].search([
+                    ('name', '=ilike', name),
+                    ('company_id', 'in', [False, (company or request.company_id).id]),
+                ])
+                if found:
+                    partners |= found
+                else:
+                    unregistered.append(name)
+        return partners, sorted(set(unregistered), key=str.lower)
+
+    def _mirror_vendor_names(self):
+        """Laporan, timeline, dan export lama membaca kolom Vendor 1/2: isinya mengikuti dua vendor pertama."""
+        for rec in self.filtered('vendor_ids'):
+            vendors = rec.vendor_ids.sorted('id')
+            rec.write({
+                'recommended_vendor_1': vendors[0].name,
+                'recommended_vendor_2': vendors[1].name if len(vendors) > 1 else False,
+            })
+
     def write(self, vals):
         res = super().write(vals)
+        if 'vendor_ids' in vals:
+            self._mirror_vendor_names()
         if vals.get('attachment_ids'):
             self.message_post(
                 body="Attachment uploaded",
@@ -467,7 +509,9 @@ class PurchaseRequest(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'purchase.request'
                 ) or '/'
-        return super().create(vals_list)
+        requests = super().create(vals_list)
+        requests._mirror_vendor_names()
+        return requests
 
     @api.depends('request_line_ids', 'request_line_ids.line_type', 'request_line_ids.product_id','request_line_ids.setup_item_id')
     def _compute_line_split(self):
@@ -622,6 +666,14 @@ class PurchaseRequestLine(models.Model):
     )
 
     date_planned = fields.Date(string='Scheduled Date')
+    design_id = fields.Many2one(
+        'design.approval', string='Design',
+        domain="[('state', '=', 'done'), ('attachment_form_fname', '!=', False)]",
+        help='Design final dari modul Design (status Done dan file final sudah diupload), '
+             'supaya bagian PO tahu design barang ini (mis. stiker/label).',
+    )
+    design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
+    design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
     sale_order_id = fields.Many2one(
         'sale.order', string='Sales Order',
         compute='_compute_sale_order_id', store=True, readonly=False, precompute=True,
