@@ -6,6 +6,7 @@
     <record id="view_all_mou_registrasi_list" model="ir.ui.view">
         <field name="name">draft.maklon.registrasi.list</field>
         <field name="model">draft.maklon</field>
+        <field name="priority">99</field>
         <field name="arch" type="xml">
             <list string="All MOU" create="0" delete="0" edit="0">
                 <field name="draft_name" string="No. MOU"/>
@@ -38,6 +39,7 @@
     <record id="view_all_mou_registrasi_search" model="ir.ui.view">
         <field name="name">draft.maklon.registrasi.search</field>
         <field name="model">draft.maklon</field>
+        <field name="priority">99</field>
         <field name="arch" type="xml">
             <search>
                 <field name="draft_name" string="No. MOU"/>
