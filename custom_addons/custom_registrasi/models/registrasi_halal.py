@@ -507,11 +507,6 @@ class HalalRegistrasi(models.Model):
                     _('Tanggal terbit sertifikat wajib diisi sebelum menerbitkan sertifikat.')
                 )
 
-            if not rec.tanggal_expired:
-                raise UserError(
-                    _('Tanggal kadaluarsa sertifikat wajib diisi sebelum menerbitkan sertifikat.')
-                )
-
             if not rec.doc_sertifikat_halal:
                 raise UserError(
                     _('Unggah file sertifikat halal final sebelum menerbitkan sertifikat.')
@@ -535,7 +530,7 @@ class HalalRegistrasi(models.Model):
                     'No: %s. Berlaku hingga: %s.'
                 ) % (
                          rec.nomor_sertifikat,
-                         rec.tanggal_expired.strftime('%d %B %Y'),
+                         rec.tanggal_expired.strftime('%d %B %Y') if rec.tanggal_expired else '-',
                      ),
                 message_type='notification',
                 subtype_xmlid='mail.mt_comment',
