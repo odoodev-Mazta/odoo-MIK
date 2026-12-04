@@ -13,6 +13,9 @@ class UsulanUsulanDana(models.Model):
     department_id = fields.Many2one('hr.department', string='Departemen', default=lambda self: self.env.user.employee_id.department_id.id, required=True)
     pic_id = fields.Many2one('hr.employee', string='PIC (Karyawan)', required=True)
     pic_phone = fields.Char(string='No WA PIC')
+    # Pemohon sebenarnya: kalau usulan didorong dari MazTaFinance lewat API, "Created by" selalu Administrator,
+    # jadi nama pemohon dikirim eksplisit. Dibuat langsung di Odoo -> otomatis user yang membuat.
+    pemohon = fields.Char(string='Pemohon', copy=False, tracking=True, default=lambda self: self.env.user.name)
     pic_bank_account = fields.Char(string='Data Rekening PIC')
     tgl_usulan = fields.Date(string="Tanggal Usulan", readonly=False, default=fields.Date.context_today)
     company_id = fields.Many2one(

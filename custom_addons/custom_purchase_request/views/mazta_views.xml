@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Pemohon: pembuat sebenarnya. Dokumen yang masuk dari MazTaFinance dibuat lewat API (Created by = Administrator),
+         jadi nama pembuatnya disimpan di field ini. -->
+    <record id="view_purchase_request_form_mazta" model="ir.ui.view">
+        <field name="name">purchase.request.form.mazta</field>
+        <field name="model">purchase.request</field>
+        <field name="inherit_id" ref="custom_purchase_request.view_purchase_request_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='department_id']" position="before">
+                <field name="mazta_request_id" invisible="1"/>
+                <field name="mazta_pemohon" readonly="mazta_request_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_request_list_mazta" model="ir.ui.view">
+        <field name="name">purchase.request.list.mazta</field>
+        <field name="model">purchase.request</field>
+        <field name="inherit_id" ref="custom_purchase_request.view_purchase_request_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='department_id']" position="after">
+                <field name="mazta_pemohon" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_form_mazta" model="ir.ui.view">
+        <field name="name">purchase.order.form.mazta</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="mazta_order_id" invisible="1"/>
+                <field name="mazta_pemohon" readonly="mazta_order_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
