@@ -11,6 +11,7 @@
         'security/ir.model.access.csv',
         'data/sequence.xml',
         'data/release_sweep.xml',
+        'data/backfill_dates.xml',
         'views/ud_approval_views.xml',
         'views/ud_setup_views.xml',
         'views/ud_up_country_views.xml',

@@ -17,6 +17,7 @@
             <list js_class="usulan_usulan_dana_list">
                 <field name="name"/>
                 <field name="department_id"/>
+                <field name="pemohon"/>
                 <field name="tgl_usulan"/>
 <!--                <field name="date_created"/>-->
                 <field name="jenis" widget="badge" decoration-info="jenis == 'draft'"/>
@@ -80,6 +81,7 @@
                         <group string="Data Departemen">
                             <field name="is_advance" widget="boolean_toggle"/>
                             <field name="department_id"/>
+                            <field name="pemohon"/>
                             <field name="pic_id"/>
                             <field name="pic_phone" widget="phone"/>
                             <field name="pic_bank_account"/>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Isi tanggal yang kosong pada usulan lama (hanya mengisi yang kosong, aman diulang) -->
+    <function model="usulan.usulan.dana" name="_backfill_dates"/>
+</odoo>
