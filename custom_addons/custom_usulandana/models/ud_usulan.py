@@ -13,8 +13,11 @@ class UsulanUsulanDana(models.Model):
     department_id = fields.Many2one('hr.department', string='Departemen', default=lambda self: self.env.user.employee_id.department_id.id, required=True)
     pic_id = fields.Many2one('hr.employee', string='PIC (Karyawan)', required=True)
     pic_phone = fields.Char(string='No WA PIC')
+    # Pemohon sebenarnya: kalau usulan didorong dari MazTaFinance lewat API, "Created by" selalu Administrator,
+    # jadi nama pemohon dikirim eksplisit. Dibuat langsung di Odoo -> otomatis user yang membuat.
+    pemohon = fields.Char(string='Pemohon', copy=False, tracking=True, default=lambda self: self.env.user.name)
     pic_bank_account = fields.Char(string='Data Rekening PIC')
-    tgl_usulan = fields.Date(string="Tanggal Usulan", readonly=False)
+    tgl_usulan = fields.Date(string="Tanggal Usulan", readonly=False, default=fields.Date.context_today)
     company_id = fields.Many2one(
         'res.company',
         string='Company',
@@ -525,6 +528,7 @@ class UsulanUsulanDana(models.Model):
                     f"Sistem tidak menemukan Setup Approval untuk nominal {total}. Hubungi Admin!"
                 )
 
+            record.date_submitted = fields.Datetime.now()
             record.req_head = valid_rule.need_head_dept
             record.req_coo = valid_rule.need_coo
             record.req_ceo = valid_rule.need_ceo
@@ -802,6 +806,30 @@ class UsulanUsulanDana(models.Model):
                 'default_wizard_line_ids': existing_lines,
             }
         }
+
+    @api.model
+    def _backfill_dates(self):
+        """Isi Tanggal Usulan / Tgl Diajukan pada usulan lama yang masih kosong (idempotent)."""
+        cr = self.env.cr
+        cr.execute("""
+            UPDATE usulan_usulan_dana
+               SET tgl_usulan = COALESCE(date_created, create_date)::date
+             WHERE tgl_usulan IS NULL
+        """)
+        cr.execute("""
+            UPDATE usulan_usulan_dana u
+               SET date_submitted = COALESCE((
+                       SELECT MIN(m.date)
+                         FROM mail_message m
+                         JOIN mail_tracking_value t ON t.mail_message_id = m.id
+                         JOIN ir_model_fields f ON f.id = t.field_id AND f.name = 'state'
+                        WHERE m.model = 'usulan.usulan.dana' AND m.res_id = u.id
+                          AND t.old_value_char IS NOT NULL
+                          AND t.old_value_char ILIKE 'draft'
+                   ), u.date_created, u.create_date)
+             WHERE u.date_submitted IS NULL AND u.state <> 'draft'
+        """)
+
 
 class UsulanUsulanDanaLine(models.Model):
     _name = 'usulan.usulan.dana.line'
