@@ -109,7 +109,7 @@
                             <field name="description" readonly="is_remainder"/>
                             <field name="design_line_id" options="{'no_create': True, 'no_open': True}" readonly="is_remainder"
                                    context="{'list_view_ref': 'custom_purchase_request.view_design_line_pick_list'}"/>
-                            <button name="action_preview_design" type="object" icon="fa-eye" title="Preview File Design"
+                            <button name="action_preview_design" type="object" icon="fa-eye" title="Preview Design Final"
                                     invisible="not design_line_id"/>
                             <button name="action_clear_design" type="object" icon="fa-times" title="Ganti / hapus design"
                                     invisible="not design_line_id or is_remainder"/>

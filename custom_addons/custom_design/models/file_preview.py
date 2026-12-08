@@ -19,6 +19,7 @@ class DesignFilePreview(models.TransientModel):
         """Record asal, setelah dipastikan user boleh membacanya dan fieldnya memang file design."""
         self.ensure_one()
         allowed = {('design.usulan', 'attachment_design'), ('design.usulan.line', 'attachment'),
+                   ('design.usulan.line', 'attachment_final'),
                    ('design.approval', 'attachment_form')}
         if (self.res_model, self.res_field) not in allowed:
             raise UserError(_("File tidak dikenal."))

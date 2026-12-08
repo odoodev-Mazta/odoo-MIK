@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form Design Final lama disalin ke tiap produk (hanya yang masih kosong) -->
+    <function model="design.usulan.line" name="_migrate_legacy_final"/>
+</odoo>
