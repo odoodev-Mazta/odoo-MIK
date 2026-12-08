@@ -41,10 +41,12 @@
                                 <list editable="bottom">
 <!--                                    <field name="usulan_line_id" readonly="1"/>-->
                                     <field name="description" readonly="1"/>
-                                    <field name="original_amount" readonly="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="original_amount" readonly="1" sum="Total DPP"/>
+                                    <field name="ppn_amount" readonly="1" sum="Total PPN"/>
                                     <field name="pph_id"/>
-                                    <field name="tax_amount"/>
-                                    <field name="final_amount"/>
+                                    <field name="tax_amount" sum="Total PPh"/>
+                                    <field name="total_amount" readonly="1" sum="Total Dibayar"/>
                                 </list>
                             </field>
                         </page>

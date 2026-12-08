@@ -53,18 +53,20 @@
     </record>
 
     <!-- Daftar di pop-up: Pilih Design Final (di baris PR / Keterangan PR) -->
-    <record id="view_design_final_pick_list" model="ir.ui.view">
-        <field name="name">design.approval.final.pick.list</field>
-        <field name="model">design.approval</field>
+    <record id="view_design_line_pick_list" model="ir.ui.view">
+        <field name="name">design.usulan.line.pick.list</field>
+        <field name="model">design.usulan.line</field>
         <field name="priority">99</field>
         <field name="arch" type="xml">
             <list create="0">
                 <field name="usulan_id" string="No. Design"/>
                 <field name="brand"/>
-                <field name="partner_id" string="Pelanggan"/>
+                <field name="partner_id"/>
                 <field name="mou_id"/>
-                <field name="attachment_form_fname" string="File Design Final"/>
-                <field name="date" string="Tgl. Pengajuan"/>
+                <field name="nama_produk"/>
+                <field name="kemasan"/>
+                <field name="keterangan"/>
+                <field name="attachment_fname" string="File"/>
             </list>
         </field>
     </record>
@@ -203,12 +205,14 @@
                                     <field name="display_type" column_invisible="1"/>
                                     <field name="product_id"/>
                                     <field name="description"/>
-                                    <field name="design_id" options="{'no_create': True, 'no_open': True}"
-                                           placeholder="Pilih design final"
-                                           context="{'list_view_ref': 'custom_purchase_request.view_design_final_pick_list'}"
-                                           domain="[('state', '=', 'done'), ('has_form_file', '=', True), ('mou_id', '=', parent.mou_id)] if parent.mou_id else [('state', '=', 'done'), ('has_form_file', '=', True)]"/>
+                                    <field name="design_line_id" options="{'no_create': True, 'no_open': True}"
+                                           placeholder="Pilih produk design"
+                                           context="{'list_view_ref': 'custom_purchase_request.view_design_line_pick_list'}"
+                                           domain="[('usulan_id.approval_id.state', '=', 'done'), ('usulan_id.mou_id', '=', parent.mou_id)] if parent.mou_id else [('usulan_id.approval_id.state', '=', 'done')]"/>
                                     <button name="action_preview_design" type="object" icon="fa-eye"
-                                            title="Preview Design Final" invisible="not design_id"/>
+                                            title="Preview File Design" invisible="not design_line_id"/>
+                            <button name="action_clear_design" type="object" icon="fa-times" title="Ganti / hapus design"
+                                    invisible="not design_line_id"/>
                                     <field name="sale_order_id" options="{'no_create': True}" optional="show"
                                            domain="[('mou_id', '=', parent.mou_id)] if parent.mou_id else []"/>
                                     <field name="product_qty"/>

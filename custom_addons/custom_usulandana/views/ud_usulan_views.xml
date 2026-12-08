@@ -161,6 +161,8 @@
                                     <field name="tax_ids" widget="many2many_tags"/>
                                     <field name="pph_id" readonly="1"/>
                                     <field name="price_subtotal" readonly="1" force_save="1"/>
+                                    <field name="ppn_amount" readonly="1" optional="show"/>
+                                    <field name="pph_effect" readonly="1" optional="show"/>
                                     <field name="grand_total" readonly="1" force_save="1"/>
                                     <field name="grand_total_currency" readonly="1" force_save="1"/>
                                     <field name="payment_summary" readonly="1" force_save="1"/>
@@ -169,7 +171,6 @@
                                             string="Set Termin"
                                             icon="fa-calendar"
                                             class="btn-secondary"/>
-                                    <field name="ppn_amount" column_invisible="1"/>
                                 </list>
                             </field>
 
@@ -191,6 +192,10 @@
                                 <field name="amount_ppn"
                                        widget="monetary"
                                        options="{'currency_field': 'currency_id'}"/>
+                                <field name="amount_pph"
+                                       widget="monetary"
+                                       options="{'currency_field': 'currency_id'}"
+                                       invisible="not amount_pph"/>
                                 <div class="oe_subtotal_footer_separator oe_inline">
                                     <label for="amount_total"/>
                                 </div>
