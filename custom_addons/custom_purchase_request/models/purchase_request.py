@@ -754,9 +754,9 @@ class PurchaseRequestLine(models.Model):
 
     date_planned = fields.Date(string='Scheduled Date')
     design_line_id = fields.Many2one(
-        'design.usulan.line', string='Design Produk',
-        domain="[('usulan_id.approval_id.state', '=', 'done')]",
-        help='Produk dari design yang sudah Done (tab Produk di modul Design).',
+        'design.usulan.line', string='Design Final',
+        domain="[('usulan_id.approval_id.state', '=', 'done'), ('has_final_file', '=', True)]",
+        help='File Design Final per produk, dari design yang sudah Done.',
     )
     # design_id: pilihan versi lama, disimpan supaya data lama tidak hilang
     design_id = fields.Many2one(
@@ -774,7 +774,7 @@ class PurchaseRequestLine(models.Model):
         self.ensure_one()
         if not self.design_line_id:
             raise UserError('Pilih design dulu.')
-        return self.design_line_id.action_preview_attachment()
+        return self.design_line_id.action_preview_final()
 
     sale_order_id = fields.Many2one(
         'sale.order', string='Sales Order',

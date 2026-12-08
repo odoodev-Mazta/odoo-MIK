@@ -24,9 +24,9 @@ class PurchaseOrderCustomerLine(models.Model):
     uom_id = fields.Many2one('uom.uom', string='Unit')
     po_qty = fields.Float(string='Total di PO', compute='_compute_po_qty')
     design_line_id = fields.Many2one(
-        'design.usulan.line', string='Design Produk',
-        domain="[('usulan_id.approval_id.state', '=', 'done')]",
-        help='Produk dari design yang sudah Done (tab Produk di modul Design).',
+        'design.usulan.line', string='Design Final',
+        domain="[('usulan_id.approval_id.state', '=', 'done'), ('has_final_file', '=', True)]",
+        help='File Design Final per produk, dari design yang sudah Done.',
     )
     # design_id: pilihan versi lama, disimpan supaya data lama tidak hilang
     design_id = fields.Many2one(
@@ -43,7 +43,7 @@ class PurchaseOrderCustomerLine(models.Model):
         self.ensure_one()
         if not self.design_line_id:
             raise UserError('Belum ada design di baris ini.')
-        return self.design_line_id.action_preview_attachment()
+        return self.design_line_id.action_preview_final()
     recommended_vendor_1 = fields.Char(related='request_id.recommended_vendor_1', string='Rekomendasi Vendor 1')
     recommended_vendor_2 = fields.Char(related='request_id.recommended_vendor_2', string='Rekomendasi Vendor 2')
     recommended_partner_ids = fields.Many2many(

@@ -67,6 +67,9 @@ class DesignApproval(models.Model):
         related='usulan_id.product_line_ids',
         readonly=True,
     )
+    final_line_ids = fields.One2many(
+        related='usulan_id.product_line_ids', string='File Final per Produk', readonly=False,
+    )
     attachment_design = fields.Binary(
         related='usulan_id.attachment_design',
         readonly=True,
@@ -225,8 +228,10 @@ class DesignApproval(models.Model):
 
     def action_upload_done(self):
         for rec in self:
-            if not rec.attachment_form:
-                raise UserError(_('Harap upload File Form Design Final terlebih dahulu.'))
+            missing = rec.usulan_id.product_line_ids.filtered(lambda l: not l.attachment_final)
+            if missing:
+                raise UserError(_('Harap upload File Design Final untuk produk: %s')
+                                % ', '.join(missing.mapped('nama_produk')))
             rec.write({
                 'state': 'done',
             })

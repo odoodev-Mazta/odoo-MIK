@@ -20,7 +20,9 @@
     'data': [
         'security/ir.model.access.csv',
         'data/sequences.xml',
+        'data/final_migration.xml',
         'views/file_preview_views.xml',
+        'views/final_upload_views.xml',
         'views/dashboard_design_views.xml',
         'views/design_usulan_views.xml',
         'views/design_approval_views.xml',
