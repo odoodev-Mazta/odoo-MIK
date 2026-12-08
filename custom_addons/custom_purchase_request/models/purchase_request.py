@@ -753,21 +753,28 @@ class PurchaseRequestLine(models.Model):
     )
 
     date_planned = fields.Date(string='Scheduled Date')
+    design_line_id = fields.Many2one(
+        'design.usulan.line', string='Design Produk',
+        domain="[('usulan_id.approval_id.state', '=', 'done')]",
+        help='Produk dari design yang sudah Done (tab Produk di modul Design).',
+    )
+    # design_id: pilihan versi lama, disimpan supaya data lama tidak hilang
     design_id = fields.Many2one(
         'design.approval', string='Design',
         domain="[('state', '=', 'done'), ('has_form_file', '=', True)]",
         help='Design final dari modul Design (status Done dan file final sudah diupload), '
              'supaya bagian PO tahu design barang ini (mis. stiker/label).',
     )
-    design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
-    design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
+    def action_clear_design(self):
+        """Salah pilih: kosongkan design baris ini tanpa menghapus barisnya."""
+        self.write({'design_line_id': False, 'design_id': False})
 
     def action_preview_design(self):
-        """Lihat design final di pop-up (bisa diunduh dari sana)."""
+        """Lihat file design produk di pop-up (bisa diunduh dari sana)."""
         self.ensure_one()
-        if not self.design_id:
+        if not self.design_line_id:
             raise UserError('Pilih design dulu.')
-        return self.design_id.action_preview_form()
+        return self.design_line_id.action_preview_attachment()
 
     sale_order_id = fields.Many2one(
         'sale.order', string='Sales Order',

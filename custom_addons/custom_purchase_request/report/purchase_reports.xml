@@ -48,6 +48,8 @@
                 <span t-out="line.product_id.name"/>
             </div>
             <span t-field="line.name"/>
+            <t t-set="design_numbers" t-value="line._report_design_numbers()"/>
+            <div t-if="design_numbers">Design: <span t-out="design_numbers"/></div>
         </xpath>
     </template>
 
@@ -57,6 +59,8 @@
                 <span t-out="order_line.product_id.name"/>
             </div>
             <span t-field="order_line.name"/>
+            <t t-set="design_numbers" t-value="order_line._report_design_numbers()"/>
+            <div t-if="design_numbers">Design: <span t-out="design_numbers"/></div>
         </xpath>
     </template>
 
