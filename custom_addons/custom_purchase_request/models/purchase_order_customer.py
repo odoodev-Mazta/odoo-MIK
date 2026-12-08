@@ -23,20 +23,27 @@ class PurchaseOrderCustomerLine(models.Model):
     qty = fields.Float(string='Qty', default=1.0)
     uom_id = fields.Many2one('uom.uom', string='Unit')
     po_qty = fields.Float(string='Total di PO', compute='_compute_po_qty')
+    design_line_id = fields.Many2one(
+        'design.usulan.line', string='Design Produk',
+        domain="[('usulan_id.approval_id.state', '=', 'done')]",
+        help='Produk dari design yang sudah Done (tab Produk di modul Design).',
+    )
+    # design_id: pilihan versi lama, disimpan supaya data lama tidak hilang
     design_id = fields.Many2one(
         'design.approval', string='Design',
         domain="[('state', '=', 'done'), ('has_form_file', '=', True)]",
         help='Design final barang ini, diambil dari PR.',
     )
-    design_file = fields.Binary(related='design_id.attachment_form', string='File Design', readonly=True)
-    design_file_name = fields.Char(related='design_id.attachment_form_fname', readonly=True)
+    def action_clear_design(self):
+        """Salah pilih: kosongkan design baris ini tanpa menghapus barisnya."""
+        self.write({'design_line_id': False, 'design_id': False})
 
     def action_preview_design(self):
-        """Lihat design final di pop-up (bisa diunduh dari sana)."""
+        """Lihat file design produk di pop-up (bisa diunduh dari sana)."""
         self.ensure_one()
-        if not self.design_id:
+        if not self.design_line_id:
             raise UserError('Belum ada design di baris ini.')
-        return self.design_id.action_preview_form()
+        return self.design_line_id.action_preview_attachment()
     recommended_vendor_1 = fields.Char(related='request_id.recommended_vendor_1', string='Rekomendasi Vendor 1')
     recommended_vendor_2 = fields.Char(related='request_id.recommended_vendor_2', string='Rekomendasi Vendor 2')
     recommended_partner_ids = fields.Many2many(
@@ -387,3 +394,23 @@ class StockPicking(models.Model):
         orders.customer_line_ids.filtered('allocate_product_id')._auto_allocate()
         return result
 
+
+class PurchaseOrderLineDesign(models.Model):
+    _inherit = 'purchase.order.line'
+
+    def _report_design_numbers(self):
+        """No. Design baris ini untuk cetakan PO/RFQ (diambil dari tab Keterangan PR)."""
+        self.ensure_one()
+        if not self.product_id:
+            return ''
+        rows = self.order_id.customer_line_ids.filtered(
+            lambda r: r.product_id == self.product_id and (r.design_line_id or r.design_id))
+        same_product = self.order_id.order_line.filtered(lambda l: l.product_id == self.product_id)
+        if len(same_product) > 1:
+            # produk sama di beberapa baris: cocokkan lewat deskripsi
+            rows = rows.filtered(
+                lambda r: (r.description or r.product_id.display_name) == self.name)
+        rows = rows.sudo()
+        names = rows.design_line_id.mapped('display_name')
+        names += [d.usulan_id.name or d.name for d in rows.filtered(lambda r: not r.design_line_id).design_id]
+        return ', '.join(names)

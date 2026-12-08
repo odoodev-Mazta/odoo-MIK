@@ -2,4 +2,6 @@
 <odoo>
     <!-- Vendor 1/2 lama pada PR dipindahkan ke daftar Rekomendasi Vendor (sekali per PR). -->
     <function model="purchase.request" name="_normalize_legacy_vendors"/>
+    <!-- Pilihan design versi lama dipindah ke produk design, bila design-nya hanya berisi 1 produk -->
+    <function model="purchase.request.line" name="_migrate_design_lines"/>
 </odoo>

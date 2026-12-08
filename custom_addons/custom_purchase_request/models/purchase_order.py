@@ -315,7 +315,7 @@ class PurchaseOrder(models.Model):
 
         def customer_vals(product, qty, uom, mou=False, sale_order=False, description=False, design=False):
             return {
-                'design_id': design.id if design else False,
+                'design_line_id': design.id if design else False,
                 'request_id': request.id,
                 'mou_id': mou.id if mou else False,
                 'customer_id': mou.nama_cust.id if mou else request.customer_id.id,
@@ -349,7 +349,7 @@ class PurchaseOrder(models.Model):
                 })
                 customer_lines.append(customer_vals(
                     line.product_id, line.product_qty, uom, request.mou_id, line.sale_order_id or request.sale_order_id,
-                    description=line.description, design=line.design_id))
+                    description=line.description, design=line.design_line_id))
         if request.is_bulk_purchase:
             for line in request.bulk_line_ids:
                 order_lines.append({
@@ -522,6 +522,7 @@ class PurchaseOrder(models.Model):
                 'customer_id': c.customer_id.id,
                 'sale_order_id': c.sale_order_id.id,
                 'design_id': c.design_id.id,
+                'design_line_id': c.design_line_id.id,
                 'product_id': c.product_id.id,
                 'description': c.description,
                 'qty': c.qty,

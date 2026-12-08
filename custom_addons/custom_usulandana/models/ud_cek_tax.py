@@ -25,23 +25,20 @@ class UsulanDanaTax(models.Model):
                     continue
 
                 usulan_line = line.usulan_line_id
-                new_price = (
-                    line.final_amount / usulan_line.quantity
-                    if usulan_line.quantity else 0
-                )
 
+                # Harga satuan tidak ditimpa: PPN tetap dari DPP asli, PPh dihitung terpisah
                 usulan_line.write({
                     'pph_id': line.pph_id.id,
                     'tax_amount': line.tax_amount,
                     'final_amount': line.final_amount,
-                    'price_unit': new_price,
+                    'pph_terpisah': True,
                     'uom_id': line.uom_id.id,
                 })
 
-                # Update schedule per-item (existing)
+                # Termin per item = DPP + PPN -/+ PPh (IDR)
                 for schedule in usulan_line.payment_schedule_ids:
                     schedule.amount = (
-                            line.final_amount * (schedule.amount_percentage / 100.0)
+                            usulan_line.grand_total * (schedule.amount_percentage / 100.0)
                     )
 
             record.state = 'done'
@@ -92,13 +89,25 @@ class UsulanDanaTaxLine(models.Model):
 
     description = fields.Char()
 
-    original_amount = fields.Float()
+    original_amount = fields.Float(string='DPP')
 
     pph_id = fields.Many2one(
         'pph.setup'
     )
 
-    tax_amount = fields.Float()
+    tax_amount = fields.Float(string='Nilai PPh', compute='_compute_final', store=True, readonly=False)
+
+    ppn_amount = fields.Monetary(related='usulan_line_id.ppn_amount', string='PPN 11%',
+                                 currency_field='currency_id')
+    total_amount = fields.Float(string='Total Dibayar', compute='_compute_total_amount')
+
+    @api.depends('original_amount', 'ppn_amount', 'tax_amount', 'pph_id', 'pph_id.tax_effect')
+    def _compute_total_amount(self):
+        for line in self:
+            pph = line.tax_amount if line.pph_id else 0.0
+            if line.pph_id.tax_effect != 'add':
+                pph = -pph
+            line.total_amount = line.original_amount + line.ppn_amount + pph
 
     final_amount = fields.Float(
         compute='_compute_final',

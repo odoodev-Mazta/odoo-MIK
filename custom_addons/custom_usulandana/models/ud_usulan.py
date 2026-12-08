@@ -53,6 +53,7 @@ class UsulanUsulanDana(models.Model):
     # Grand Total (Header)
     amount_dpp = fields.Monetary(string='DPP', compute='_compute_amount_total', store=True)
     amount_ppn = fields.Monetary(string='PPN(11%)', compute='_compute_amount_total', store=True)
+    amount_pph = fields.Monetary(string='PPh', compute='_compute_amount_total', store=True)
     amount_total = fields.Monetary(string='Total Nilai Usulan', compute='_compute_amount_total', store=True)
     currency_id = fields.Many2one(
         'res.currency',
@@ -388,13 +389,14 @@ class UsulanUsulanDana(models.Model):
 
     @api.depends('line_ids.price_subtotal', 'line_ids.ppn_amount', 'line_ids.grand_total',
                  'line_ids.price_raw', 'line_ids.discount_amount',
-                 'line_ids.currency_id', 'line_ids.today_rate')  # tambah trigger konversi
+                 'line_ids.currency_id', 'line_ids.today_rate', 'line_ids.pph_effect')  # tambah trigger konversi
     def _compute_amount_total(self):
         for record in self:
             record.amount_invoice_raw = sum(record.line_ids.mapped('price_raw'))
             record.amount_discount = sum(record.line_ids.mapped('discount_amount'))
             record.amount_dpp = sum(record.line_ids.mapped('price_subtotal'))
             record.amount_ppn = sum(record.line_ids.mapped('ppn_amount'))
+            record.amount_pph = sum(record.line_ids.mapped('pph_effect'))
             # grand_total di line sudah semua IDR, langsung sum
             record.amount_total = sum(record.line_ids.mapped('grand_total'))
 
@@ -607,6 +609,9 @@ class UsulanUsulanDana(models.Model):
     def action_request_tax(self):
         for rec in self:
             rec.state = 'check_tax'
+            rec.line_ids.filtered('pph_terpisah').write({
+                'pph_terpisah': False, 'pph_id': False, 'tax_amount': 0.0, 'final_amount': 0.0,
+            })
 
             self.env['usulan.dana.tax'].create({
                 'usulan_dana_id': rec.id,
@@ -952,6 +957,10 @@ class UsulanUsulanDanaLine(models.Model):
     pph_id = fields.Many2one('pph.setup', string="PPh")
     tax_amount = fields.Float(string="Tax Amount")
     final_amount = fields.Float(string="Final Amount")
+    # True = PPh dihitung terpisah (harga tidak ditimpa). Data lama tetap False.
+    pph_terpisah = fields.Boolean(copy=False)
+    pph_effect = fields.Monetary(string='Nilai PPh', compute='_compute_subtotal', store=True,
+                                 currency_field='currency_id')
     keterangan = fields.Text(string="Keterangan", readonly=False)
     purchase_order_id = fields.Many2one(
         'purchase.order', string='No. PO', readonly=True,
@@ -1057,6 +1066,9 @@ class UsulanUsulanDanaLine(models.Model):
         'is_ppn_exempt',
         'product_id',
         'usulan_id.vendor_id',
+        'pph_id',
+        'tax_amount',
+        'pph_terpisah',
     )
     def _compute_subtotal(self):
         idr = self.env['res.currency'].search([
@@ -1102,8 +1114,12 @@ class UsulanUsulanDanaLine(models.Model):
 
             line.ppn_amount = ppn
 
-            # 4. GRAND TOTAL
-            gt_raw = dpp + ppn
+            # 4. GRAND TOTAL = DPP + PPN -/+ PPh
+            pph = 0.0
+            if line.pph_terpisah and line.pph_id:
+                pph = line.tax_amount if line.pph_id.tax_effect == 'add' else -line.tax_amount
+            line.pph_effect = pph
+            gt_raw = dpp + ppn + pph
 
             # 5. KONVERSI KE IDR
             if (

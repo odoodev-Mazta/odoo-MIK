@@ -47,6 +47,7 @@ class UsulanUsulanDana(models.Model):
     _inherit = 'usulan.usulan.dana'
 
     po_line_ids = fields.One2many('usulan.dana.po.line', 'usulan_id', string='Keterangan PO')
+    mazta_usulan_id = fields.Char('No. Usulan MazTaFinance', index=True, copy=False, readonly=True)
 
     def _prepare_item_lines(self, order):
         """Item Details dari satu PO: barang PO, ditambah Item Setup PO beserta harganya.
@@ -107,9 +108,34 @@ class UsulanUsulanDana(models.Model):
                 })
         return rows
 
+    def _isi_pic_dari_pr(self, orders):
+        """PIC, No WA PIC, dan Data Rekening PIC terisi otomatis dari PR/PO (pemohon dari MazTaFinance atau PIC
+        Department di PR). Hanya mengisi yang masih kosong; tetap bisa diubah manual."""
+        for rec in self:
+            if rec.pic_id and rec.pic_phone and rec.pic_bank_account:
+                continue
+            requests = orders.mapped('purchase_request_id') | orders.mapped('customer_line_ids.request_id')
+            karyawan = requests.mapped('pic_dept')[:1]
+            if not karyawan:
+                for nama in orders.mapped('mazta_pemohon') + requests.mapped('mazta_pemohon'):
+                    karyawan = self.env['hr.employee'].search([('name', '=ilike', nama or '')], limit=1) if nama else karyawan
+                    if karyawan:
+                        break
+            if karyawan and not rec.pic_id:
+                rec.pic_id = karyawan.id
+            pic = rec.pic_id or karyawan
+            if not rec.pic_phone:
+                rec.pic_phone = (requests.mapped('whatsapp_no') or [False])[0] or (pic.mobile_phone if pic else False) or False
+            if pic and not rec.pic_bank_account and pic.bank_account_id:
+                bank = pic.bank_account_id
+                rec.pic_bank_account = ' '.join(filter(None, [
+                    bank.bank_id.name, bank.acc_number, ('a.n. %s' % bank.partner_id.name) if bank.partner_id else ''
+                ]))
+
     @api.onchange('purchase_order_ids')
     def _onchange_purchase_order_ids(self):
         result = super()._onchange_purchase_order_ids()
+        self._isi_pic_dari_pr(self.purchase_order_ids)
         rows = []
         for order in self.purchase_order_ids:
             rows += [(0, 0, vals) for vals in self._prepare_po_lines(order)]
@@ -138,6 +164,7 @@ class UsulanUsulanDana(models.Model):
         if not self.vendor_id:
             values['vendor_id'] = orders[0].partner_id.id
         self.write(values)
+        self._isi_pic_dari_pr(all_orders)
         if len(all_orders.partner_id) > 1 or len(all_orders.currency_id) > 1:
             self.message_post(body='Perhatian: PO yang dipilih punya vendor atau mata uang berbeda.')
 

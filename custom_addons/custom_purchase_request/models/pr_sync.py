@@ -87,7 +87,7 @@ class PurchaseRequestLineSync(models.Model):
     def _propagate_design(self):
         """Design yang dipilih di PR ikut tampil di Keterangan PR pada PO."""
         for line in self.filtered(lambda l: l.product_id and not l.display_type and l.line_type == 'product'):
-            line._po_rows(line.description, include_remainder=True).write({'design_id': line.design_id.id})
+            line._po_rows(line.description, include_remainder=True).write({'design_line_id': line.design_line_id.id})
 
     def write(self, vals):
         watched = {'description', 'product_qty'}
@@ -95,7 +95,7 @@ class PurchaseRequestLineSync(models.Model):
             return super().write(vals)
         if not watched & vals.keys():
             result = super().write(vals)
-            if 'design_id' in vals:
+            if 'design_line_id' in vals:
                 self._propagate_design()
             return result
         before = {line.id: (line.description, line.product_qty) for line in self}
@@ -103,7 +103,7 @@ class PurchaseRequestLineSync(models.Model):
         for line in self:
             if line.product_id and not line.display_type and line.line_type == 'product':
                 line._propagate_changes(*before[line.id])
-        if 'design_id' in vals:
+        if 'design_line_id' in vals:
             self._propagate_design()
         return result
 
@@ -140,7 +140,7 @@ class PurchaseRequestLineSync(models.Model):
                     'sale_order_id': (line.sale_order_id or line.request_id.sale_order_id).id,
                     'product_id': line.product_id.id,
                     'description': line.description or False,
-                    'design_id': line.design_id.id,
+                    'design_line_id': line.design_line_id.id,
                     'qty': line.product_qty,
                     'request_qty': line.product_qty,
                     'uom_id': uom.id,
@@ -194,3 +194,16 @@ class PurchaseRequestLineSync(models.Model):
                              '(PO sudah dikonfirmasi atau qty sudah dibagi ke beberapa customer); cek manual.'
                     )
         orders._sync_usulan_dana_po_lines()
+
+
+class PurchaseRequestLineDesignMigration(models.Model):
+    _inherit = 'purchase.request.line'
+
+    @api.model
+    def _migrate_design_lines(self):
+        for model in ('purchase.request.line', 'purchase.order.customer.line'):
+            old = self.env[model].sudo().search([('design_id', '!=', False), ('design_line_id', '=', False)])
+            for line in old:
+                products = line.design_id.usulan_id.product_line_ids
+                if len(products) == 1:
+                    line.with_context(skip_pr_sync=True).design_line_id = products
