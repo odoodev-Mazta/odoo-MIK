@@ -55,8 +55,8 @@ class TutorialGuide(models.Model):
 
     @api.depends('video_url', 'video_file')
     def _compute_has_video(self):
-        for guide in self:
-            guide.has_video = bool(guide.video_url or guide.video_file)
+        for guide, sized in zip(self, self.with_context(bin_size=True)):
+            guide.has_video = bool(guide.video_url or sized.video_file)
 
     @api.depends('video_url', 'video_file', 'video_filename')
     def _compute_video_embed(self):
@@ -66,7 +66,7 @@ class TutorialGuide(models.Model):
     def _build_video_embed(self):
         self.ensure_one()
         style = 'width:100%;max-width:960px;aspect-ratio:16/9;border:0;border-radius:6px'
-        if self.video_file and self.id:
+        if self.with_context(bin_size=True).video_file and self.id:
             return Markup('<video controls preload="metadata" style="%s" src="/web/content/tutorial.guide/%s/video_file"></video>') % (
                 style, self.id)
         url = (self.video_url or '').strip()

@@ -57,7 +57,8 @@ class DashboardTimeline(models.Model):
         result = {'brand': [], 'nie': [], 'halal': []}
 
         # ── Brand ─────────────────────────────────────────────────────────
-        brand_records = self.env['registrasi.brand'].search(
+        # bin_size: dashboard hanya perlu tahu file ada, isinya jangan dimuat ke memori
+        brand_records = self.env['registrasi.brand'].with_context(bin_size=True).search(
             [('mou_id', '=', mou_id)]
         )
         for rec in brand_records:
@@ -95,7 +96,7 @@ class DashboardTimeline(models.Model):
             })
 
         # ── NIE / Produk ──────────────────────────────────────────────────
-        nie_records = self.env['registrasi.produk'].search([
+        nie_records = self.env['registrasi.produk'].with_context(bin_size=True).search([
             '|',
             ('mou_id', '=', mou_id),
             ('brand_registration_id.mou_id', '=', mou_id),
@@ -164,7 +165,7 @@ class DashboardTimeline(models.Model):
                 })
 
         # ── Halal ─────────────────────────────────────────────────────────
-        halal_records = self.env['halal.registrasi'].search(
+        halal_records = self.env['halal.registrasi'].with_context(bin_size=True).search(
             [('mou_id', '=', mou_id)]
         )
         for rec in halal_records:
