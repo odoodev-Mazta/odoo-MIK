@@ -114,7 +114,7 @@
                     <div class="alert alert-info mb-3" role="alert"
                          invisible="state != 'upload_form'">
                         <strong>RO telah menyetujui.</strong>
-                        Silakan upload Form Design Final dan klik Submit Form Design Final.
+                        Silakan upload File Design Final untuk tiap produk di tab Form Design Final, lalu klik Submit Form Design Final.
                     </div>
 
                     <!-- Banner Done -->
@@ -177,19 +177,25 @@
                         </page>
 
                         <page string="Form Design Final" name="form_design_final">
-                            <group>
-                                <field name="attachment_form"
-                                       widget="binary"
-                                       filename="attachment_form_fname"
-                                       invisible="state != 'upload_form'"/>
-                                <div invisible="not attachment_form">
-                                    <button name="action_preview_form" type="object" string="Preview Form Design Final"
-                                            icon="fa-eye" class="btn btn-primary"/>
-                                    <span class="text-muted ms-2">Unduh lewat tombol download di halaman preview.</span>
-                                </div>
-                                <field name="attachment_form_fname"
-                                       invisible="not attachment_form"/>
-                            </group>
+                            <field name="final_line_ids">
+                                <list create="0" delete="0" no_open="1">
+                                    <field name="nama_produk"/>
+                                    <field name="kemasan"/>
+                                    <field name="keterangan"/>
+                                    <field name="attachment_final_fname" string="File Design Final"/>
+                                    <button name="action_preview_final" type="object" string="Preview"
+                                            icon="fa-eye" class="btn btn-link"/>
+                                    <button name="action_upload_final" type="object" string="Upload / Ganti"
+                                            icon="fa-upload" class="btn btn-link"
+                                            invisible="parent.state not in ('upload_form', 'done')"/>
+                                </list>
+                            </field>
+                            <!-- design lama: satu file final untuk semua produk -->
+                            <div class="mt-2" invisible="not attachment_form">
+                                <button name="action_preview_form" type="object" string="Preview Form Final (file lama)"
+                                        icon="fa-eye" class="btn btn-secondary"/>
+                                <field name="attachment_form" invisible="1"/>
+                            </div>
                         </page>
 
                         <page string="Riwayat Approval" name="approval_history">
