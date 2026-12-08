@@ -52,9 +52,10 @@ class DesignUsulanLine(models.Model):
 
     @api.depends('attachment_final', 'usulan_id.approval_id.attachment_form')
     def _compute_has_final_file(self):
-        for line in self:
+        # bin_size: cukup tahu filenya ada, isinya jangan dimuat ke memori
+        for line, sized in zip(self, self.with_context(bin_size=True)):
             # design lama: satu Form Design Final untuk semua produk
-            line.has_final_file = bool(line.attachment_final or line.usulan_id.approval_id.attachment_form)
+            line.has_final_file = bool(sized.attachment_final or sized.usulan_id.approval_id.attachment_form)
 
     @api.model
     def _migrate_legacy_final(self):
@@ -66,15 +67,20 @@ class DesignUsulanLine(models.Model):
             ('state', 'in', ('upload_form', 'done')),
             ('attachment_form', '!=', False),
         ])
-        for approval in approvals.with_context(bin_size=False):
+        for approval_id in approvals.ids:
+            approval = self.env['design.approval'].browse(approval_id)
             # approval lama yang sudah diganti pengajuan ulang tidak ikut disalin
             if approval.usulan_id.approval_id.id != approval.id:
                 continue
-            lines = approval.usulan_id.product_line_ids.filtered(lambda l: not l.attachment_final)
-            lines.write({
-                'attachment_final': approval.attachment_form,
-                'attachment_final_fname': approval.attachment_form_fname or 'Design Final',
-            })
+            lines = approval.usulan_id.product_line_ids.with_context(bin_size=True).filtered(
+                lambda l: not l.attachment_final)
+            if lines:
+                lines.write({
+                    'attachment_final': approval.with_context(bin_size=False).attachment_form,
+                    'attachment_final_fname': approval.attachment_form_fname or 'Design Final',
+                })
+            # satu file per putaran: kosongkan cache supaya memori tidak menumpuk
+            self.env.invalidate_all()
 
     def action_upload_final(self):
         self.ensure_one()
@@ -90,8 +96,9 @@ class DesignUsulanLine(models.Model):
     def action_preview_final(self):
         """Lihat File Design Final produk ini; design lama memakai Form Final milik approval."""
         self.ensure_one()
+        sized = self.with_context(bin_size=True)
         approval = self.usulan_id.approval_id
-        if not self.attachment_final and approval.attachment_form:
+        if not sized.attachment_final and sized.usulan_id.approval_id.attachment_form:
             return approval.action_preview_form()
         return self.env['design.file.preview'].open_for(self, 'attachment_final', self.attachment_final_fname)
 

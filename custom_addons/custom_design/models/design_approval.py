@@ -154,8 +154,8 @@ class DesignApproval(models.Model):
 
     @api.depends('attachment_form')
     def _compute_has_form_file(self):
-        for rec in self:
-            rec.has_form_file = bool(rec.attachment_form)
+        for rec, sized in zip(self, self.with_context(bin_size=True)):
+            rec.has_form_file = bool(sized.attachment_form)
 
     revisi_count = fields.Integer(
         related='usulan_id.revisi_count',
@@ -228,7 +228,8 @@ class DesignApproval(models.Model):
 
     def action_upload_done(self):
         for rec in self:
-            missing = rec.usulan_id.product_line_ids.filtered(lambda l: not l.attachment_final)
+            missing = rec.usulan_id.product_line_ids.with_context(bin_size=True).filtered(
+                lambda l: not l.attachment_final)
             if missing:
                 raise UserError(_('Harap upload File Design Final untuk produk: %s')
                                 % ', '.join(missing.mapped('nama_produk')))
