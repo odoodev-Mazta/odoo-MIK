@@ -729,10 +729,12 @@ class RegistrasiProduk(models.Model):
     @api.model
     def _migrate_halal_cert_attachment(self):
         """Dipanggil saat upgrade: pindahkan sertifikat tunggal lama ke daftar sertifikat."""
-        records = self.sudo().with_context(bin_size=False).search([('halal_cert_attachment', '!=', False)])
-        for rec in records:
+        for rec_id in self.sudo().search([('halal_cert_attachment', '!=', False)]).ids:
+            rec = self.sudo().with_context(bin_size=False).browse(rec_id)
             rec._add_halal_cert(rec.halal_cert_attachment, rec.halal_cert_fname)
             rec.write({'halal_cert_attachment': False, 'halal_cert_fname': False})
+            # satu file per putaran supaya memori tidak menumpuk
+            self.env.invalidate_all()
 
     def action_issue_nie(self):
         """BPOM Review → NIE Issued. Baris baru menjadi Data Produk
