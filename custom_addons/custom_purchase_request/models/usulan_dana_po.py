@@ -126,8 +126,8 @@ class UsulanUsulanDana(models.Model):
             pic = rec.pic_id or karyawan
             if not rec.pic_phone:
                 rec.pic_phone = (requests.mapped('whatsapp_no') or [False])[0] or (pic.mobile_phone if pic else False) or False
-            if pic and not rec.pic_bank_account and pic.bank_account_id:
-                bank = pic.bank_account_id
+            bank = pic.sudo().bank_account_ids[:1] if pic else False
+            if bank and not rec.pic_bank_account:
                 rec.pic_bank_account = ' '.join(filter(None, [
                     bank.bank_id.name, bank.acc_number, ('a.n. %s' % bank.partner_id.name) if bank.partner_id else ''
                 ]))
