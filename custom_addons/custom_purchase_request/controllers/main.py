@@ -46,6 +46,43 @@ def _verifikasi():
         return None, 'isi bukan JSON'
 
 
+def _env_api():
+    """Environment dengan hak penuh tetapi atas nama user API (bukan Public user), supaya 'Dibuat oleh'
+    di dokumen tidak tertulis Public user. User dipilih lewat parameter sistem mazta.api_user (login);
+    kosong = Administrator."""
+    icp = request.env['ir.config_parameter'].sudo()
+    login = (icp.get_param('mazta.api_user') or '').strip()
+    Users = request.env['res.users'].sudo()
+    user = Users.search([('login', '=', login)], limit=1) if login else Users
+    user = user or Users.search([('login', '=', 'admin')], limit=1) or Users.browse(2)
+    return request.env(user=user.id, su=True)
+
+
+def _company(env, data):
+    entitas = (data.get('entitas') or '').strip()
+    return env['res.company'].search([('name', '=ilike', entitas)], limit=1) if entitas else env['res.company']
+
+
+def _partner(env, nama, company, vals=None):
+    """Cari partner lewat nama, HANYA yang tidak terikat company atau company-nya sama dengan dokumen
+    (kalau tidak, Odoo menolak: 'no company crossover'). Bila belum ada, dibuat tanpa company."""
+    dom = [('name', '=ilike', nama)]
+    if company:
+        dom += ['|', ('company_id', '=', False), ('company_id', '=', company.id)]
+    partner = env['res.partner'].search(dom, limit=1)
+    if not partner:
+        partner = env['res.partner'].create(dict(vals or {}, name=nama, supplier_rank=1, company_id=False))
+    return partner
+
+
+def _riwayat(env, rec, data):
+    """Riwayat approval dari MazTaFinance ditulis ke chatter (sekali, saat dokumen dibuat)."""
+    teks = ((data.get('approvals') or {}).get('text') or '').strip()
+    if teks and hasattr(rec, "message_post"):
+        rec.message_post(body=plaintext2html('Riwayat approval MazTaFinance:\n' + teks),
+                         author_id=env.user.partner_id.id)
+
+
 def _produk(env, nama):
     Produk = env['product.product']
     p = Produk.search([('name', '=ilike', nama)], limit=1)
@@ -60,18 +97,15 @@ def _satuan(env, teks):
     return env['uom.uom'].search([('name', '=ilike', teks)], limit=1) if teks else env['uom.uom']
 
 
-def _vendor_lines(env, data):
+def _vendor_lines(env, data, company=None):
     """Rekomendasi vendor: cocokkan lewat nama (dibuat di Contacts bila belum ada), tanpa dobel."""
     hasil, dipakai = [], set()
     for i, v in enumerate(data.get('vendors') or []):
         nama_v = (v.get('name') or '').strip()
         if not nama_v:
             continue
-        partner = env['res.partner'].search([('name', '=ilike', nama_v)], limit=1)
-        if not partner:
-            partner = env['res.partner'].create({
-                'name': nama_v, 'supplier_rank': 1, 'phone': v.get('phone') or False,
-                'street': v.get('street') or False, 'city': v.get('city') or False})
+        partner = _partner(env, nama_v, company, {
+            'phone': v.get('phone') or False, 'street': v.get('street') or False, 'city': v.get('city') or False})
         if partner.id in dipakai:
             continue
         dipakai.add(partner.id)
@@ -124,16 +158,16 @@ class MaztaPurchaseController(http.Controller):
         nomor = (data.get('request_id') or '').strip()
         if not nomor:
             return _jawab({'ok': False, 'error': 'request_id wajib'}, 400)
-        env = request.env(su=True)
+        env = _env_api()
         Pr = env['purchase.request']
         rec = Pr.search([('mazta_request_id', '=', nomor)], limit=1)
         if rec:  # idempoten; kirim ulang melengkapi vendor yang belum ada
             if not rec.vendor_line_ids:
-                rec.with_context(mazta_skip_sync=True).write({'vendor_line_ids': _vendor_lines(env, data)})
+                rec.with_context(mazta_skip_sync=True).write({'vendor_line_ids': _vendor_lines(env, data, _company(env, data))})
             _lampiran(env, rec, data)
             return _jawab({'ok': True, 'odoo_id': rec.id, 'odoo_name': rec.name, 'state': 'purchase'})
         entitas = (data.get('entitas') or '').strip()
-        company = env['res.company'].search([('name', '=ilike', entitas)], limit=1) if entitas else env['res.company']
+        company = _company(env, data)
         pemohon = (data.get('requested_by') or '').strip()
         # PIC Department = karyawan Odoo dengan nama sama dengan pemohon (bila ada); departemen dicocokkan lewat nama,
         # cadangan: departemen karyawan itu.
@@ -156,7 +190,7 @@ class MaztaPurchaseController(http.Controller):
             if uom:
                 vals['product_uom'] = uom.id
             lines.append((0, 0, vals))
-        vendor_lines = _vendor_lines(env, data)
+        vendor_lines = _vendor_lines(env, data, company)
         vals = {
             'name': nomor, 'mazta_request_id': nomor, 'mazta_entitas': entitas or False,
             'mazta_pemohon': (data.get('requested_by') or '').strip() or False,
@@ -177,6 +211,7 @@ class MaztaPurchaseController(http.Controller):
         rec = Pr.with_context(mazta_skip_sync=True).create(vals)
         if data.get('note'):
             rec.message_post(body='Catatan dari MazTaFinance: %s' % data['note'])
+        _riwayat(env, rec, data)
         _lampiran(env, rec, data)
         return _jawab({'ok': True, 'odoo_id': rec.id, 'odoo_name': rec.name, 'state': 'purchase'})
 
@@ -189,16 +224,12 @@ class MaztaPurchaseController(http.Controller):
         vendor_nama = (data.get('vendor') or '').strip()
         if not nomor or not vendor_nama:
             return _jawab({'ok': False, 'error': 'order_id dan vendor wajib'}, 400)
-        env = request.env(su=True)
+        env = _env_api()
         po = env['purchase.order'].search([('mazta_order_id', '=', nomor)], limit=1)
         if po:  # idempoten
             return _jawab({'ok': True, 'odoo_id': po.id, 'odoo_name': po.name, 'state': po.state})
-        partner = env['res.partner'].search([('name', '=ilike', vendor_nama)], limit=1)
-        if not partner:
-            partner = env['res.partner'].create({'name': vendor_nama, 'supplier_rank': 1,
-                                                 'street': data.get('vendor_address') or False})
-        entitas = (data.get('entitas') or '').strip()
-        company = env['res.company'].search([('name', '=ilike', entitas)], limit=1) if entitas else env['res.company']
+        company = _company(env, data)
+        partner = _partner(env, vendor_nama, company, {'street': data.get('vendor_address') or False})
         lines = []
         for l in data.get('lines') or []:
             pajak, diskon, galat = _pajak_diskon(env, company or env.company, l)
@@ -231,6 +262,7 @@ class MaztaPurchaseController(http.Controller):
         po.with_context(mazta_skip_sync=True).button_confirm()
         if po.state == 'to approve':  # double validation Odoo: dilewati, sudah disetujui di MazTaFinance
             po.with_context(mazta_skip_sync=True).button_approve(force=True)
+        _riwayat(env, po, data)
         return _jawab({'ok': True, 'odoo_id': po.id, 'odoo_name': po.name, 'state': po.state})
 
     @http.route('/maztafinance/usulan-dana', type='http', auth='public', methods=['POST'], csrf=False)
@@ -242,7 +274,7 @@ class MaztaPurchaseController(http.Controller):
         nomor = (data.get('usulan_id') or '').strip()
         if not nomor:
             return _jawab({'ok': False, 'error': 'usulan_id wajib'}, 400)
-        env = request.env(su=True)
+        env = _env_api()
         Usulan = env['usulan.usulan.dana']
         rec = Usulan.search([('mazta_usulan_id', '=', nomor)], limit=1)
         if rec:  # idempoten; kirim ulang melengkapi attachment yang belum ada
@@ -250,9 +282,7 @@ class MaztaPurchaseController(http.Controller):
             if baru:
                 rec.write({'attachment_ids': [(4, a.id) for a in baru]})
             return _jawab({'ok': True, 'odoo_id': rec.id, 'odoo_name': rec.name, 'state': rec.state})
-        entitas = (data.get('entitas') or '').strip()
-        company = env['res.company'].search([('name', '=ilike', entitas)], limit=1) if entitas else env['res.company']
-        company = company or env.company
+        company = _company(env, data) or env.company
 
         orders = env['purchase.order']
         per_nomor = {}
@@ -284,9 +314,7 @@ class MaztaPurchaseController(http.Controller):
         vendor_nama = (data.get('vendor') or '').strip()
         partner = orders.mapped('partner_id')[:1]
         if not partner and vendor_nama:
-            partner = env['res.partner'].search([('name', '=ilike', vendor_nama)], limit=1)
-            if not partner:
-                partner = env['res.partner'].create({'name': vendor_nama, 'supplier_rank': 1})
+            partner = _partner(env, vendor_nama, company)
         idr = env['res.currency'].search([('name', '=', 'IDR')], limit=1)
 
         lines = []
@@ -325,6 +353,7 @@ class MaztaPurchaseController(http.Controller):
         if data.get('date'):
             vals['tgl_usulan'] = data['date']
         rec = Usulan.with_company(company).create(vals)
+        _riwayat(env, rec, data)
         baru = _lampiran(env, rec, data)
         if baru:
             rec.write({'attachment_ids': [(4, a.id) for a in baru]})
