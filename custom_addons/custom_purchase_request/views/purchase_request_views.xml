@@ -25,6 +25,7 @@
                 <field name="vendor_ids" string="Vendor" widget="many2many_tags" optional="show"/>
                 <field name="recommended_vendor_1" string="Vendor 1 (lama)" optional="hide"/>
                 <field name="recommended_vendor_2" string="Vendor 2 (lama)" optional="hide"/>
+                <field name="active_order_info" string="RFQ/PO" optional="show"/>
                 <field name="state" string="Status" widget="badge"/>
             </list>
         </field>
