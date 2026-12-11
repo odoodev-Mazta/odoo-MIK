@@ -7,6 +7,7 @@ import time
 
 from odoo import fields, http
 from odoo.http import request
+from odoo.tools import plaintext2html
 
 _logger = logging.getLogger(__name__)
 
@@ -215,7 +216,8 @@ class MaztaPurchaseController(http.Controller):
         vals = {
             'partner_id': partner.id, 'mazta_order_id': nomor, 'mazta_entitas': data.get('entitas') or False,
             'mazta_pemohon': (data.get('requested_by') or '').strip() or False,
-            'partner_ref': data.get('reference_no') or False, 'origin': nomor, 'notes': data.get('note') or False,
+            'partner_ref': data.get('reference_no') or False, 'origin': nomor,
+            'note': plaintext2html(data['note']) if data.get('note') else False,
             'order_line': lines,
         }
         if company:
