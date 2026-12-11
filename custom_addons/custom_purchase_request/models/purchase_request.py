@@ -232,6 +232,27 @@ class PurchaseRequest(models.Model):
         store=True,
     )
 
+    active_order_info = fields.Char(
+        string='RFQ/PO',
+        compute='_compute_active_order_info',
+    )
+
+    @api.depends('purchase_order_ids.state', 'customer_line_ids.order_id.state')
+    def _compute_active_order_info(self):
+        """Kode RFQ/PO aktif (bukan Cancelled) yang memuat PR ini beserta statusnya, untuk kolom di list PR."""
+        lines = self.env['purchase.order.customer.line'].search([('request_id', 'in', self.ids)])
+        by_request = {}
+        for line in lines:
+            by_request.setdefault(line.request_id.id, self.env['purchase.order'])
+            by_request[line.request_id.id] |= line.order_id
+        for rec in self:
+            orders = (rec.purchase_order_ids | by_request.get(rec.id, self.env['purchase.order'])).filtered(
+                lambda po: po.state != 'cancel')
+            rec.active_order_info = ', '.join(
+                '%s (%s)' % (po.name, 'PO' if po.state in ('purchase', 'done') else 'RFQ')
+                for po in orders
+            ) or False
+
     is_bulk_purchase = fields.Boolean(
         string="Pembelian Bulk"
     )
