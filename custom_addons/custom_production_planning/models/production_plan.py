@@ -355,6 +355,59 @@ class ProductionPlan(models.Model):
             else:
                 plan.delivery_state = "waiting"
 
+    finished_delivery_state = fields.Selection(
+        [
+            ("none", "Belum Dikirim"),
+            ("partial", "Dikirim Sebagian"),
+            ("done", "Dikirim Semua"),
+        ],
+        string="Pengiriman Produk Jadi",
+        compute="_compute_finished_delivery_state",
+        search="_search_finished_delivery_state",
+        help="Dibandingkan dengan hasil produksi: qty yang sudah divalidasi di Delivery Order vs qty produk jadi. "
+             "Hanya terisi untuk plan Done.",
+    )
+
+    def _compute_finished_delivery_state(self):
+        for plan in self:
+            if plan.state != "done" or not plan.sale_order_id:
+                plan.finished_delivery_state = False
+                continue
+            lines = plan._get_effective_product_lines()
+            products = lines.mapped("bom_product_id")
+            produced = 0.0
+            for product_line in lines:
+                stages = plan.stage_ids.filtered(lambda s: s.product_line_id == product_line)
+                last = stages.sorted(key=lambda s: (s.sequence, s.id))[-1:]
+                produced += last.qty_good if last and last.state == "done" else 0.0
+            if produced <= 0:
+                produced = plan.product_qty
+            origin = f"{plan.sale_order_id.name} / {plan.name}"
+            pickings = plan.delivery_picking_ids.filtered(lambda p: p.origin == origin)
+            if not pickings and self.search_count([("sale_order_id", "=", plan.sale_order_id.id)]) <= 1:
+                pickings = plan.delivery_picking_ids
+            shipped = sum(
+                pickings.filtered(lambda p: p.state == "done").move_ids
+                .filtered(lambda m: m.product_id in products and m.state == "done")
+                .mapped("quantity")
+            )
+            if shipped <= 0:
+                plan.finished_delivery_state = "none"
+            elif shipped < produced:
+                plan.finished_delivery_state = "partial"
+            else:
+                plan.finished_delivery_state = "done"
+
+    def _search_finished_delivery_state(self, operator, value):
+        if operator not in ("=", "!=", "in", "not in"):
+            raise ValidationError("Filter pengiriman produk jadi hanya mendukung pilihan status.")
+        wanted = value if isinstance(value, (list, tuple)) else [value]
+        done_plans = self.search([("state", "=", "done")])
+        if operator in ("=", "in"):
+            return [("id", "in", done_plans.filtered(lambda p: p.finished_delivery_state in wanted).ids)]
+        ids = done_plans.filtered(lambda p: p.finished_delivery_state not in wanted).ids
+        return ["|", ("state", "!=", "done"), ("id", "in", ids)]
+
     def action_open_deliveries(self):
         self.ensure_one()
         if not self.delivery_picking_ids:
