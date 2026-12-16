@@ -355,6 +355,59 @@ class ProductionPlan(models.Model):
             else:
                 plan.delivery_state = "waiting"
 
+    finished_delivery_state = fields.Selection(
+        [
+            ("none", "Belum Dikirim"),
+            ("partial", "Dikirim Sebagian"),
+            ("done", "Dikirim Semua"),
+        ],
+        string="Pengiriman Produk Jadi",
+        compute="_compute_finished_delivery_state",
+        search="_search_finished_delivery_state",
+        help="Dibandingkan dengan hasil produksi: qty yang sudah divalidasi di Delivery Order vs qty produk jadi. "
+             "Hanya terisi untuk plan Done.",
+    )
+
+    def _compute_finished_delivery_state(self):
+        for plan in self:
+            if plan.state != "done" or not plan.sale_order_id:
+                plan.finished_delivery_state = False
+                continue
+            lines = plan._get_effective_product_lines()
+            products = lines.mapped("bom_product_id")
+            produced = 0.0
+            for product_line in lines:
+                stages = plan.stage_ids.filtered(lambda s: s.product_line_id == product_line)
+                last = stages.sorted(key=lambda s: (s.sequence, s.id))[-1:]
+                produced += last.qty_good if last and last.state == "done" else 0.0
+            if produced <= 0:
+                produced = plan.product_qty
+            origin = f"{plan.sale_order_id.name} / {plan.name}"
+            pickings = plan.delivery_picking_ids.filtered(lambda p: p.origin == origin)
+            if not pickings and self.search_count([("sale_order_id", "=", plan.sale_order_id.id)]) <= 1:
+                pickings = plan.delivery_picking_ids
+            shipped = sum(
+                pickings.filtered(lambda p: p.state == "done").move_ids
+                .filtered(lambda m: m.product_id in products and m.state == "done")
+                .mapped("quantity")
+            )
+            if shipped <= 0:
+                plan.finished_delivery_state = "none"
+            elif shipped < produced:
+                plan.finished_delivery_state = "partial"
+            else:
+                plan.finished_delivery_state = "done"
+
+    def _search_finished_delivery_state(self, operator, value):
+        if operator not in ("=", "!=", "in", "not in"):
+            raise ValidationError("Filter pengiriman produk jadi hanya mendukung pilihan status.")
+        wanted = value if isinstance(value, (list, tuple)) else [value]
+        done_plans = self.search([("state", "=", "done")])
+        if operator in ("=", "in"):
+            return [("id", "in", done_plans.filtered(lambda p: p.finished_delivery_state in wanted).ids)]
+        ids = done_plans.filtered(lambda p: p.finished_delivery_state not in wanted).ids
+        return ["|", ("state", "!=", "done"), ("id", "in", ids)]
+
     def action_open_deliveries(self):
         self.ensure_one()
         if not self.delivery_picking_ids:
@@ -372,24 +425,54 @@ class ProductionPlan(models.Model):
             action.update(res_id=self.delivery_picking_ids.id, views=[(False, "form")])
         return action
 
-    def action_create_finished_delivery(self):
-        """Delivery Order berisi produk jadi hasil produksi (bukan baris Sales Order), sebanyak qty bagus tahap terakhir."""
+    def _finished_delivery_status(self):
+        """Per produk jadi: qty bagus tahap terakhir, qty yang sudah masuk delivery plan ini, dan sisanya."""
         self.ensure_one()
         order = self.sale_order_id
-        if not order:
-            raise ValidationError("Plan ini belum punya Sales Order.")
-        lines = []
+        origin = f"{order.name} / {self.name}"
+        earlier = self.delivery_picking_ids.filtered(lambda p: p.origin == origin)
+        result = []
         for product_line in self._get_effective_product_lines():
             stages = self.stage_ids.filtered(lambda s: s.product_line_id == product_line)
             last = stages.sorted(key=lambda s: (s.sequence, s.id))[-1:]
             if not last or last.state != "done" or last.qty_good <= 0:
                 continue
-            lines.append((product_line.bom_product_id, last.qty_good))
-        if not lines:
+            product = product_line.bom_product_id
+            delivered = sum(
+                earlier.move_ids.filtered(lambda m: m.product_id == product and m.state != "cancel")
+                .mapped("product_uom_qty")
+            )
+            result.append({
+                "product_id": product.id,
+                "qty_produced": last.qty_good,
+                "qty_delivered": delivered,
+                "qty_remaining": max(last.qty_good - delivered, 0.0),
+            })
+        return result
+
+    def action_create_finished_delivery(self):
+        """Buka popup: pilih berapa qty produk jadi yang dikirim sekarang (boleh sebagian, bisa berulang)."""
+        self.ensure_one()
+        if not self.sale_order_id:
+            raise ValidationError("Plan ini belum punya Sales Order.")
+        status = self._finished_delivery_status()
+        if not status:
             raise ValidationError("Belum ada produk jadi yang selesai diproduksi (Packing/tahap terakhir belum selesai).")
-        sent = self.delivery_picking_ids.move_ids.filtered(lambda m: m.product_id in [p for p, _q in lines]).picking_id
-        if sent:
-            raise ValidationError(f"Delivery produk jadi sudah dibuat: {', '.join(sent.mapped('name'))}.")
+        if not any(line["qty_remaining"] > 0 for line in status):
+            raise ValidationError("Semua produk jadi yang sudah selesai diproduksi sudah dibuatkan delivery.")
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Buat Delivery Produk Jadi",
+            "res_model": "mrp.production.plan.delivery.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"default_plan_id": self.id},
+        }
+
+    def _create_finished_delivery(self, lines):
+        """Buat Delivery Order dari [(product, qty)]."""
+        self.ensure_one()
+        order = self.sale_order_id
         picking_type = order.warehouse_id.out_type_id
         if not picking_type:
             raise ValidationError("Tipe operasi pengiriman (Delivery Orders) gudang belum diatur.")
