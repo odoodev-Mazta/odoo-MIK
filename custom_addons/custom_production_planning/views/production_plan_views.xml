@@ -18,6 +18,10 @@
                 <field name="planned_start"/>
                 <field name="planned_end"/>
                 <field name="state"/>
+                <field name="finished_delivery_state" widget="badge" optional="show"
+                       decoration-success="finished_delivery_state == 'done'"
+                       decoration-warning="finished_delivery_state == 'partial'"
+                       decoration-muted="finished_delivery_state == 'none'"/>
             </list>
         </field>
     </record>

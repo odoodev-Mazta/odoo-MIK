@@ -9,6 +9,11 @@ MODEL_MODES = {"create": "create", "write": "write", "unlink": "unlink"}
 # mode akses model -> kolom pada baris user.menu.access
 MODE_FLAG = {"read": "can_view", "create": "can_create", "write": "can_write", "unlink": "can_unlink"}
 RELATIONAL = ("many2one", "one2many", "many2many")
+# Model infrastruktur: dipakai di semua form (upload attachment, chatter, aktivitas).
+# Tidak boleh dicabut lewat matriks menu, kalau tidak upload & chatter gagal di seluruh Odoo.
+NEVER_DENIED_MODELS = frozenset({
+    "ir.attachment", "mail.message", "mail.activity", "mail.followers", "mail.mail", "mail.compose.message",
+})
 
 
 class UserMenuAccess(models.Model):
@@ -144,7 +149,7 @@ class UserMenuAccess(models.Model):
         for model, menu_ids in self._menu_models(menus).items():
             if all(menu_id in by_menu and not by_menu[menu_id][flag] for menu_id in menu_ids):
                 denied.add(model)
-        return frozenset(denied)
+        return frozenset(denied - NEVER_DENIED_MODELS)
 
     @api.model
     @tools.ormcache("self.env.uid", "mode")
