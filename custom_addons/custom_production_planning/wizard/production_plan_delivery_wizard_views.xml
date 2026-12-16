@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_production_plan_delivery_wizard_form" model="ir.ui.view">
+        <field name="name">mrp.production.plan.delivery.wizard.form</field>
+        <field name="model">mrp.production.plan.delivery.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="plan_id"/>
+                </group>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="product_id"/>
+                        <field name="qty_produced"/>
+                        <field name="qty_delivered"/>
+                        <field name="qty_remaining"/>
+                        <field name="qty_to_deliver"/>
+                    </list>
+                </field>
+                <div class="text-muted">
+                    Isi Qty Kirim sesuai yang mau dikirim sekarang. Sisanya bisa dikirim lagi nanti dengan klik tombol yang sama.
+                </div>
+                <footer>
+                    <button name="action_confirm" type="object" string="Buat Delivery" class="btn-primary"/>
+                    <button special="cancel" string="Batal"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
