@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Inventory > Products > "Product from NIE": produk yang dibuat dari NIE Issued -->
+    <record id="view_product_template_nie_list" model="ir.ui.view">
+        <field name="name">product.template.nie.list</field>
+        <field name="model">product.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="default_code" optional="show"/>
+                <field name="name"/>
+                <field name="registrasi_nie_number"/>
+                <field name="categ_id" optional="show"/>
+                <field name="qty_available" optional="show"/>
+                <field name="uom_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_product_from_nie" model="ir.actions.act_window">
+        <field name="name">Product from NIE</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain">[('registrasi_nie_number', '!=', False)]</field>
+        <field name="search_view_id" ref="stock.product_template_search_form_view_stock"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada produk dari NIE.</p>
+            <p>Produk muncul di sini otomatis saat registrasi produk berstatus NIE Issued.</p>
+        </field>
+    </record>
+
+    <record id="action_product_from_nie_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_product_template_nie_list"/>
+        <field name="act_window_id" ref="action_product_from_nie"/>
+    </record>
+
+    <menuitem id="menu_product_from_nie" name="Product from NIE"
+              parent="stock.menu_stock_inventory_control"
+              action="action_product_from_nie" sequence="3"/>
+</odoo>
