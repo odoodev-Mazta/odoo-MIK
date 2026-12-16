@@ -24,6 +24,7 @@
         'web',
         'mail',
         'product',
+        'stock',
         'custom_mou',
         'custom_design',
         'custom_ecatalogue',
@@ -40,6 +41,7 @@
         'views/all_mou_views.xml',
         'views/dashboard_views.xml',
         'views/design_usulan_views.xml',
+        'views/product_nie_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
