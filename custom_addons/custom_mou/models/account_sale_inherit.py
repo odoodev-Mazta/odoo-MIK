@@ -59,8 +59,18 @@ class SaleOrder(models.Model):
 
     @api.depends('mou_payment_ids')
     def _compute_mou_payment_count(self):
+        # sudo: user Sales tidak punya akses baca account.payment; angka jumlah saja yang ditampilkan,
+        # supaya Sales Order bisa dibuka tanpa harus diberi akses Accounting.
+        counts = {}
+        origin_ids = [order._origin.id for order in self if order._origin.id]
+        if origin_ids:
+            counts = {
+                order.id: count
+                for order, count in self.env['account.payment'].sudo()._read_group(
+                    [('sale_order_id', 'in', origin_ids)], ['sale_order_id'], ['__count'])
+            }
         for order in self:
-            order.mou_payment_count = len(order.mou_payment_ids)
+            order.mou_payment_count = counts.get(order._origin.id, 0)
 
     def action_view_mou_payments(self):
         self.ensure_one()
