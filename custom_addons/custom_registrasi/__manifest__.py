@@ -1,6 +1,6 @@
 {
     'name': 'Custom Registrasi BPOM & Halal',
-    'version': '19.0.1.0.2',
+    'version': '19.0.1.0.3',
     'category': 'Regulatory / Compliance',
     'summary': 'BPOM Brand (HAKI) and Product NIE Registration Workflow',
     'description': """
@@ -38,6 +38,7 @@
         'views/registrasi_produk_line_views.xml',
         'views/halal_registrasi_views.xml',
         'views/menu_views.xml',
+        'wizard/brand_rename_views.xml',
         'views/all_mou_views.xml',
         'views/dashboard_views.xml',
         'views/design_usulan_views.xml',
