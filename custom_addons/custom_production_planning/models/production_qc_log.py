@@ -11,6 +11,8 @@ class ProductionQcLog(models.Model):
     plan_stage_id = fields.Many2one("mrp.production.plan.stage", string="Tahap Proses", ondelete="set null", index=True)
     plan_id = fields.Many2one("mrp.production.plan", string="Plan Produksi", index=True)
     production_id = fields.Many2one("mrp.production", string="Perintah Produksi")
+    plan_brand_name = fields.Char(related="plan_id.brand_name", string="Nama Brand")
+    plan_customer_id = fields.Many2one(related="plan_id.customer_id", string="Customer")
     product_id = fields.Many2one("product.product", string="Produk")
     stage_id = fields.Many2one("mrp.production.stage", string="Tahap")
     batch_no = fields.Char(string="No. Batch")

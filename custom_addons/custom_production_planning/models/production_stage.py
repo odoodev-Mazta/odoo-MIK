@@ -124,6 +124,8 @@ class ProductionPlanStage(models.Model):
         required=True,
         ondelete="cascade",
     )
+    plan_brand_name = fields.Char(related="plan_id.brand_name", string="Nama Brand")
+    plan_customer_id = fields.Many2one(related="plan_id.customer_id", string="Customer")
     product_line_id = fields.Many2one(
         "mrp.production.plan.product.line",
         string="Baris Produk",

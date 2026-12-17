@@ -66,6 +66,9 @@
                 <sheet>
                     <group>
                         <group>
+                            <field name="plan_id" readonly="1"/>
+                            <field name="plan_customer_id"/>
+                            <field name="plan_brand_name"/>
                             <field name="stage_id" readonly="1"/>
                             <field name="product_id"/>
                             <field name="state" widget="badge"/>
@@ -135,6 +138,8 @@
             <list create="0" delete="0" edit="0">
                 <field name="qc_submit_date" string="Diajukan"/>
                 <field name="plan_id"/>
+                <field name="plan_customer_id"/>
+                <field name="plan_brand_name"/>
                 <field name="production_id"/>
                 <field name="product_id"/>
                 <field name="batch_label"/>

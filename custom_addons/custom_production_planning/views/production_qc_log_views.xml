@@ -8,6 +8,8 @@
                   decoration-success="result == 'passed'" decoration-danger="result == 'failed'">
                 <field name="qc_date"/>
                 <field name="plan_id"/>
+                <field name="plan_customer_id"/>
+                <field name="plan_brand_name"/>
                 <field name="production_id" optional="show"/>
                 <field name="product_id"/>
                 <field name="stage_id"/>
@@ -40,6 +42,8 @@
                             <field name="result" widget="badge"
                                    decoration-success="result == 'passed'" decoration-danger="result == 'failed'"/>
                             <field name="plan_id"/>
+                            <field name="plan_customer_id"/>
+                            <field name="plan_brand_name"/>
                             <field name="production_id"/>
                             <field name="product_id"/>
                             <field name="stage_id"/>
@@ -85,6 +89,8 @@
         <field name="arch" type="xml">
             <search string="QC Report">
                 <field name="plan_id"/>
+                <field name="plan_customer_id"/>
+                <field name="plan_brand_name"/>
                 <field name="production_id"/>
                 <field name="product_id"/>
                 <field name="stage_id"/>
