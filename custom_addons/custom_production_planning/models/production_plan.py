@@ -817,6 +817,10 @@ class ProductionPlan(models.Model):
                 )
 
             plan.state = "approved"
+            # Perintah Produksi yang dibuat manual sebelum Approve: plan langsung Running.
+            plan.manufacturing_order_ids.filtered(
+                lambda mo: mo.state not in ("draft", "done", "cancel")
+            )._start_plan_stages()
 
         return True
 

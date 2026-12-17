@@ -40,6 +40,11 @@ class ProductionStage(models.Model):
         help="Work Center bawaan untuk Work Order tahap ini. "
              "Bila mesin yang dipilih punya Work Center sendiri, itu yang dipakai.",
     )
+    hours_per_day = fields.Float(
+        string="Jam Kerja per Hari", default=8.0,
+        help="Dipakai menghitung Expected Duration Work Order: jumlah hari tahap x jam ini. "
+             "Berlaku untuk Work Order yang dibuat sesudah diubah.",
+    )
     active = fields.Boolean(default=True)
 
     @api.model
@@ -119,6 +124,8 @@ class ProductionPlanStage(models.Model):
         required=True,
         ondelete="cascade",
     )
+    plan_brand_name = fields.Char(related="plan_id.brand_name", string="Nama Brand")
+    plan_customer_id = fields.Many2one(related="plan_id.customer_id", string="Customer")
     product_line_id = fields.Many2one(
         "mrp.production.plan.product.line",
         string="Baris Produk",
@@ -334,7 +341,7 @@ class ProductionPlanStage(models.Model):
                 "production_id": order.id,
                 "workcenter_id": workcenter.id,
                 "sequence": stage.sequence,
-                "duration_expected": (days or 1) * 480.0,
+                "duration_expected": (days or 1) * (stage.stage_id.hours_per_day or 8.0) * 60,
             }
             if date_from and date_to:
                 # Tanggal rencana tahap ikut ke Work Order, supaya tampil di kalender / Gantt Manufacturing.
