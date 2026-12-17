@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_registrasi_brand_rename_form" model="ir.ui.view">
+        <field name="name">registrasi.brand.rename.form</field>
+        <field name="model">registrasi.brand.rename</field>
+        <field name="arch" type="xml">
+            <form string="Ubah Nama Brand">
+                <div class="alert alert-warning" role="alert">
+                    Nama lama diganti di seluruh sistem: Registrasi Brand, MOU, Master Brand, Design,
+                    Sales Order, Halal, BoM, Production Plan, Laporan Produksi, dan nama Data Produk NIE.
+                    Brand lain yang namanya sama persis ikut berubah. Dokumen yang sudah diupload tidak berubah.
+                </div>
+                <field name="line_ids">
+                    <list editable="bottom">
+                        <field name="brand_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="client_id"/>
+                        <field name="old_name"/>
+                        <field name="new_name" placeholder="Ketik nama baru"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_apply" type="object" string="Ubah Nama" class="btn-primary"
+                            confirm="Ubah nama brand di seluruh sistem? Tidak ada tombol batalkan."/>
+                    <button special="cancel" string="Batal"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_registrasi_brand_rename" model="ir.actions.act_window">
+        <field name="name">Ubah Nama Brand</field>
+        <field name="res_model">registrasi.brand.rename</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="model_registrasi_brand"/>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[Command.link(ref('base.group_system'))]"/>
+    </record>
+
+    <menuitem id="menu_registrasi_brand_rename"
+              name="Ubah Nama Brand"
+              parent="custom_registrasi.menu_registrasi_brand_section"
+              action="action_registrasi_brand_rename"
+              groups="base.group_system"
+              sequence="90"/>
+</odoo>
