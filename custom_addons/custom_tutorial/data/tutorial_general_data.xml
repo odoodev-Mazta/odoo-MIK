@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo noupdate="1">
+    <record id="cat_general" model="tutorial.category">
+        <field name="name">10. Tutorial Umum</field>
+        <field name="sequence">100</field>
+        <field name="description">Pajak, invoice, pembayaran, rekening, kontak, di luar alur maklon</field>
+    </record>
+    <record id="guide_gen_tax" model="tutorial.guide">
+        <field name="name">Menambah Opsi Pajak</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">10</field>
+        <field name="summary">Membuat pilihan pajak baru (misalnya PPN) agar bisa dipilih di invoice, tagihan, SO, dan PO.</field>
+        <field name="audience">Accounting (administrator)</field>
+        <field name="menu_path">Accounting &#8594; Configuration &#8594; Taxes</field>
+        <field name="body"><![CDATA[
+<p>Sebelum membuat baru, cek dulu daftarnya. Pajak yang sudah ada tetapi nonaktif cukup diaktifkan lewat tombol <b>Active</b>.</p>
+<h4>Langkah</h4>
+<ol>
+    <li>Buka <b>Accounting &#8594; Configuration &#8594; Taxes</b>, klik <b>New</b>.</li>
+    <li>Isi <b>Name</b>, misalnya <i>PPN 11% Penjualan</i>.</li>
+    <li><b>Tax Type</b>: <b>Sales</b> untuk invoice customer dan SO, <b>Purchases</b> untuk tagihan vendor dan PO.</li>
+    <li><b>Tax Computation</b>: biasanya <b>Percentage</b>, lalu isi angkanya.</li>
+    <li>Tab <b>Definition</b>: pilih akun pajak pada baris <i>of tax</i>. Samakan dengan pajak sejenis yang sudah ada, atau tanyakan ke accounting.</li>
+    <li>Tab <b>Advanced Options</b>: <b>Label on Invoices</b> adalah tulisan yang tampil di invoice. <b>Included in Price</b>: <i>Tax Included</i> bila harga sudah termasuk pajak, <i>Tax Excluded</i> bila pajak ditambahkan di atas harga.</li>
+    <li>Simpan.</li>
+</ol>
+<h4>Cara memakai</h4>
+<p>Pilih di kolom <b>Taxes</b> pada baris invoice, tagihan, SO, atau PO. Agar terisi otomatis untuk suatu produk, buka produknya lalu isi <b>Sales Taxes</b> atau <b>Purchase Taxes</b>.</p>
+<p><b>Catatan:</b> pajak yang sudah pernah dipakai jangan diubah persentasenya. Buat pajak baru, lalu nonaktifkan yang lama.</p>
+]]></field>
+    </record>
+    <record id="guide_gen_invoice" model="tutorial.guide">
+        <field name="name">Membuat Invoice Pelanggan</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">20</field>
+        <field name="summary">Membuat invoice dari Sales Order atau langsung, lalu mengirimnya.</field>
+        <field name="audience">Sales, Accounting</field>
+        <field name="menu_path">Sales &#8594; Sales Order; Accounting &#8594; Customers &#8594; Invoices</field>
+        <field name="body"><![CDATA[
+<h4>Cara 1: dari Sales Order</h4>
+<ol>
+    <li>Buka Sales Order yang sudah dikonfirmasi, klik <b>Create Invoice</b>.</li>
+    <li>Pilih jenisnya:
+        <ul>
+            <li><b>Regular invoice</b>: menagih barang sesuai pesanan atau yang sudah dikirim (mengikuti pengaturan produk).</li>
+            <li><b>Down payment (percentage)</b>: uang muka sekian persen.</li>
+            <li><b>Down payment (fixed amount)</b>: uang muka nominal tertentu.</li>
+        </ul>
+    </li>
+    <li>Klik <b>Create Draft</b>.</li>
+    <li>Ingin menagih sebagian jumlah saja (misalnya 300 dari 1000)? Ubah <b>Quantity</b> di invoice Draft. Sisanya bisa ditagih lagi dari SO yang sama.</li>
+</ol>
+<h4>Cara 2: langsung tanpa Sales Order</h4>
+<ol>
+    <li>Buka <b>Accounting &#8594; Customers &#8594; Invoices</b>, klik <b>New</b>.</li>
+    <li>Pilih <b>Customer</b> dan <b>Invoice Date</b>.</li>
+    <li>Pada <b>Invoice Lines</b>, klik <b>Add a line</b>: produk, jumlah, harga, pajak.</li>
+    <li>Isi <b>Due Date</b> atau <b>Payment Terms</b>.</li>
+</ol>
+<h4>Menyelesaikan</h4>
+<ol>
+    <li>Periksa isinya, klik <b>Confirm</b>. Status menjadi <b>Posted</b>.</li>
+    <li>Klik <b>Send</b> untuk mengirim lewat email, atau cetak PDF.</li>
+</ol>
+<p>Untuk nomor invoice Maklon atau Registrasi, lihat panduan <i>Penomoran Jurnal dan Invoice</i>.</p>
+]]></field>
+    </record>
+    <record id="guide_gen_payment" model="tutorial.guide">
+        <field name="name">Mencatat Pembayaran Invoice</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">30</field>
+        <field name="summary">Mencatat pembayaran penuh atau sebagian dari pelanggan.</field>
+        <field name="audience">Accounting, Finance</field>
+        <field name="menu_path">Accounting &#8594; Customers &#8594; Invoices</field>
+        <field name="body"><![CDATA[
+<h4>Langkah</h4>
+<ol>
+    <li>Buka invoice yang statusnya <b>Posted</b> (yang masih Draft belum bisa dibayar).</li>
+    <li>Klik <b>Pay</b>.</li>
+    <li>Isi <b>Journal</b> (bank atau kas penerima), <b>Amount</b>, <b>Payment Date</b>, dan <b>Memo</b>.</li>
+    <li>Bila invoice terhubung ke MOU, pilih juga <b>Tahapan</b>.</li>
+    <li>Klik <b>Create Payment</b>.</li>
+</ol>
+<h4>Bayar sebagian</h4>
+<p>Isi <b>Amount</b> lebih kecil dari tagihan. Pada <b>Payment Difference</b> pilih <b>Keep open</b> agar sisanya tetap bisa dibayar. <b>Mark as fully paid</b> hanya bila selisihnya memang dianggap lunas, dan selisih itu harus dibebankan ke sebuah akun.</p>
+<h4>Arti status</h4>
+<table class="table table-sm">
+    <tbody>
+        <tr><td><b>Not Paid</b></td><td>Belum dibayar.</td></tr>
+        <tr><td><b>Partial</b></td><td>Dibayar sebagian.</td></tr>
+        <tr><td><b>In Payment</b></td><td>Pembayaran sudah dicatat, menunggu dicocokkan dengan rekening koran.</td></tr>
+        <tr><td><b>Paid</b></td><td>Lunas.</td></tr>
+    </tbody>
+</table>
+]]></field>
+    </record>
+    <record id="guide_gen_fix_invoice" model="tutorial.guide">
+        <field name="name">Memperbaiki atau Membatalkan Invoice</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">40</field>
+        <field name="summary">Invoice salah: kembalikan ke Draft, batalkan, atau buat Credit Note.</field>
+        <field name="audience">Accounting</field>
+        <field name="menu_path">Accounting &#8594; Customers &#8594; Invoices</field>
+        <field name="body"><![CDATA[
+<table class="table table-sm">
+    <thead><tr><th>Keadaan</th><th>Yang dilakukan</th></tr></thead>
+    <tbody>
+        <tr><td>Belum dikirim ke pelanggan dan belum dibayar</td><td><b>Reset to Draft</b>, perbaiki, lalu <b>Confirm</b> lagi.</td></tr>
+        <tr><td>Tidak jadi ditagih</td><td><b>Reset to Draft</b>, lalu <b>Cancel</b>.</td></tr>
+        <tr><td>Sudah dikirim, sudah dibayar, atau sudah masuk laporan pajak</td><td>Klik <b>Credit Note</b> untuk membuat nota pengurang, jangan menghapus invoicenya.</td></tr>
+    </tbody>
+</table>
+<p>Invoice yang periodenya sudah dikunci tidak bisa diubah. Hubungi accounting.</p>
+]]></field>
+    </record>
+    <record id="guide_gen_bill" model="tutorial.guide">
+        <field name="name">Mencatat Tagihan Vendor dan Membayarnya</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">50</field>
+        <field name="summary">Memasukkan tagihan (Bill) dari vendor dan mencatat pembayarannya.</field>
+        <field name="audience">Accounting, Finance</field>
+        <field name="menu_path">Accounting &#8594; Vendors &#8594; Bills</field>
+        <field name="body"><![CDATA[
+<h4>Membuat tagihan</h4>
+<ol>
+    <li>Dari Purchase Order: klik <b>Create Bill</b>. Tanpa PO: <b>Accounting &#8594; Vendors &#8594; Bills</b>, klik <b>New</b>.</li>
+    <li>Isi <b>Vendor</b>, <b>Bill Date</b>, dan <b>Bill Reference</b> (nomor tagihan dari vendor).</li>
+    <li>Cocokkan jumlah, harga, dan pajak dengan tagihan asli. Lampirkan filenya.</li>
+    <li>Klik <b>Confirm</b>.</li>
+</ol>
+<h4>Membayar</h4>
+<p>Klik <b>Pay</b>, pilih <b>Journal</b>, nominal, dan tanggal, lalu <b>Create Payment</b>. Bila pembayaran harus lewat persetujuan, ikuti panduan <i>Usulan Dana</i>.</p>
+]]></field>
+    </record>
+    <record id="guide_gen_bank" model="tutorial.guide">
+        <field name="name">Menambah Rekening Bank atau Kas</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">60</field>
+        <field name="summary">Menambah pilihan rekening yang muncul saat mencatat pembayaran.</field>
+        <field name="audience">Accounting (administrator)</field>
+        <field name="menu_path">Accounting &#8594; Configuration &#8594; Journals</field>
+        <field name="body"><![CDATA[
+<ol>
+    <li>Buka <b>Accounting &#8594; Configuration &#8594; Journals</b>, klik <b>New</b>.</li>
+    <li>Isi <b>Journal Name</b>, misalnya <i>Bank BCA 1234</i>.</li>
+    <li><b>Type</b>: <b>Bank</b> atau <b>Cash</b>.</li>
+    <li>Isi <b>Account Number</b> untuk rekening bank, dan periksa akun bukunya (tanyakan ke accounting bila ragu).</li>
+    <li>Simpan. Rekening ini muncul di kolom <b>Journal</b> saat klik <b>Pay</b>.</li>
+</ol>
+]]></field>
+    </record>
+    <record id="guide_gen_terms" model="tutorial.guide">
+        <field name="name">Menambah Termin Pembayaran (Payment Terms)</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">70</field>
+        <field name="summary">Membuat pilihan jatuh tempo, misalnya 30 hari atau DP 50%.</field>
+        <field name="audience">Accounting (administrator)</field>
+        <field name="menu_path">Accounting &#8594; Configuration &#8594; Payment Terms</field>
+        <field name="body"><![CDATA[
+<ol>
+    <li>Buka <b>Accounting &#8594; Configuration &#8594; Payment Terms</b>, klik <b>New</b>.</li>
+    <li>Isi nama, misalnya <i>30 Hari</i> atau <i>DP 50%, sisa 30 hari</i>.</li>
+    <li>Atur baris termin: persentase dan berapa hari setelah tanggal invoice. Total semua baris harus 100%.</li>
+    <li>Simpan, lalu pilih di kolom <b>Payment Terms</b> pada SO atau invoice. Jatuh tempo dihitung otomatis.</li>
+</ol>
+]]></field>
+    </record>
+    <record id="guide_gen_contact" model="tutorial.guide">
+        <field name="name">Menambah Pelanggan atau Vendor</field>
+        <field name="category_id" ref="cat_general"/>
+        <field name="sequence">80</field>
+        <field name="summary">Membuat data kontak yang dipakai di SO, PO, invoice, dan tagihan.</field>
+        <field name="audience">Semua bagian</field>
+        <field name="menu_path">Accounting &#8594; Customers &#8594; Customers; Accounting &#8594; Vendors &#8594; Vendors</field>
+        <field name="body"><![CDATA[
+<ol>
+    <li>Cari dulu namanya agar tidak dobel.</li>
+    <li>Klik <b>New</b>, pilih <b>Company</b> atau <b>Person</b>.</li>
+    <li>Isi nama, alamat, telepon, email, dan NPWP pada <b>Tax ID</b>.</li>
+    <li>Untuk vendor yang dibayar lewat transfer, isi rekeningnya di tab <b>Accounting</b> atau <b>Invoicing</b>.</li>
+    <li>Simpan.</li>
+</ol>
+]]></field>
+    </record>
+</odoo>

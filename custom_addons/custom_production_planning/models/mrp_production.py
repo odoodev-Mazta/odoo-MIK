@@ -27,6 +27,135 @@ class MrpProduction(models.Model):
         string="Nama Brand",
     )
 
+    plan_origin_type = fields.Selection(
+        related="production_plan_id.origin_type",
+        string="Tipe Produksi",
+    )
+
+    # Pilihan Product dan Bill of Material dibatasi ke produk yang akan dibuat di plan.
+    plan_product_ids = fields.Many2many(
+        "product.product", compute="_compute_plan_products", compute_sudo=True,
+    )
+    plan_product_tmpl_ids = fields.Many2many(
+        "product.template", compute="_compute_plan_products", compute_sudo=True,
+    )
+
+    @api.depends(
+        "production_plan_id.product_line_ids.bom_product_id",
+        "production_plan_id.product_line_ids.manufacturing_order_ids.state",
+    )
+    def _compute_plan_products(self):
+        for mo in self:
+            # Hanya produk yang belum punya Perintah Produksi lain (yang batal tidak dihitung).
+            products = mo._free_plan_product_lines().bom_product_id
+            mo.plan_product_ids = products
+            mo.plan_product_tmpl_ids = products.product_tmpl_id
+
+    def _free_plan_product_lines(self):
+        self.ensure_one()
+        plan = self.production_plan_id.sudo()
+        if not plan:
+            return self.env["mrp.production.plan.product.line"]
+        return plan._get_effective_product_lines().filtered(
+            lambda line: not (line.manufacturing_order_ids - self._origin).filtered(lambda o: o.state != "cancel")
+        )
+
+    def _find_plan_product_line(self):
+        self.ensure_one()
+        return self._free_plan_product_lines().filtered(lambda line: line.bom_product_id == self.product_id)[:1]
+
+    @api.onchange("production_plan_id")
+    def _onchange_plan_products(self):
+        if not self.production_plan_id or self.state != "draft":
+            return
+        products = self.plan_product_ids._origin
+        if self.product_id._origin not in products:
+            self.bom_id = False
+            self.product_id = products if len(products) == 1 else False
+
+    @api.depends("bom_id", "production_plan_id")
+    def _compute_product_qty(self):
+        """Quantity mengikuti baris produk di plan (bukan quantity BoM). Tetap bisa diubah manual."""
+        super()._compute_product_qty()
+        for mo in self:
+            if mo.state != "draft" or not mo.production_plan_id or not mo.product_id:
+                continue
+            if mo._origin.bom_id == mo.bom_id and mo._origin.production_plan_id == mo.production_plan_id:
+                continue
+            line = mo._find_plan_product_line()
+            if line:
+                mo.product_qty = line.production_qty
+
+    # ------------------------------------------------------------- sambungan ke plan
+    def _link_plan_product_line(self, strict=True):
+        """Sambungkan Perintah Produksi ke baris produk di plan, supaya Proses Produksi tampil
+        dan plan tahu produk itu sudah dibuatkan."""
+        for mo in self:
+            plan = mo.production_plan_id.sudo()
+            current = mo.production_plan_product_line_id.sudo()
+            if current and mo.state == "draft" and (
+                current.plan_id != plan or current.bom_product_id != mo.product_id
+            ):
+                mo.production_plan_product_line_id = False
+            if not plan or mo.production_plan_product_line_id or mo.state in ("done", "cancel"):
+                continue
+            line = mo._find_plan_product_line()
+            if not line:
+                taken = plan._get_effective_product_lines().filtered(lambda l: l.bom_product_id == mo.product_id)
+                if taken and strict:
+                    others = taken.manufacturing_order_ids.filtered(lambda o: o.state != "cancel")
+                    raise UserError(
+                        f"{mo.product_id.display_name} di {plan.name} sudah punya Perintah Produksi: "
+                        f"{', '.join(others.mapped('name'))}."
+                    )
+                continue
+            # Perintah Produksi lama yang batal dilepas supaya tahap pindah ke yang baru.
+            line.manufacturing_order_ids.production_plan_product_line_id = False
+            line.stage_ids.filtered(
+                lambda s: s.state != "done" and s.workorder_id.production_id != mo
+            ).workorder_id = False
+            mo.production_plan_product_line_id = line
+            if mo.state != "draft":
+                mo._start_plan_stages()
+
+    def _start_plan_stages(self):
+        """Sesudah Confirm: tiap tahap jadi Work Order dan plan yang sudah Approve menjadi Running."""
+        for mo in self:
+            line = mo.production_plan_product_line_id.sudo()
+            if not line:
+                continue
+            line.stage_ids._ensure_workorder()
+            if line.plan_id.state == "approved":
+                line.plan_id.state = "running"
+
+    def action_confirm(self):
+        result = super().action_confirm()
+        self._start_plan_stages()
+        return result
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        orders = super().create(vals_list)
+        for order, vals in zip(orders, vals_list):
+            order._link_plan_product_line(strict=vals.get("backorder_sequence", 0) <= 1)
+        return orders
+
+    def write(self, vals):
+        relink = "production_plan_id" in vals or "product_id" in vals
+        result = super().write(vals)
+        if relink:
+            self._link_plan_product_line()
+        return result
+
+    @api.model
+    def _link_manual_plan_orders(self):
+        """Tiap Upgrade: Perintah Produksi manual yang sudah memilih plan ikut disambungkan."""
+        self.search([
+            ("production_plan_id", "!=", False),
+            ("production_plan_product_line_id", "=", False),
+            ("state", "not in", ("done", "cancel")),
+        ])._link_plan_product_line(strict=False)
+
     production_plan_line_id = fields.Many2one(
         "mrp.production.plan.line",
         string="Production Plan Line",
