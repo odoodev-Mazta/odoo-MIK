@@ -128,8 +128,8 @@
                         <field name="production_qty" string="Qty Produksi"/>
                     </group>
                     <group>
-                        <field name="production_start"/>
-                        <field name="production_end"/>
+                        <field name="production_start" readonly="1"/>
+                        <field name="production_end" readonly="1"/>
                     </group>
                 </group>
                 <field name="stage_ids">

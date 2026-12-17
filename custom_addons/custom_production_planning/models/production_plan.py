@@ -11,6 +11,7 @@ class ProductionPlan(models.Model):
     _description = "Production Planning"
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "planned_start desc"
+    _rec_names_search = ["name", "sale_order_id.name", "customer_id.name", "brand_name"]
 
     name = fields.Char(
         string="No. Plan",
@@ -66,6 +67,16 @@ class ProductionPlan(models.Model):
         help="Lokal: produk baru dibuat dari bahan baku. "
              "Import: produk yang sudah ada, hanya dikemas ulang dengan label brand client.",
     )
+
+    @api.depends("name", "sale_order_id.name", "customer_id.name")
+    @api.depends_context("show_plan_info")
+    def _compute_display_name(self):
+        """Di dropdown Perintah Produksi: "PLAN/.. - S0004 - Nama Customer"."""
+        super()._compute_display_name()
+        if self.env.context.get("show_plan_info"):
+            for plan in self:
+                parts = [plan.name, plan.sale_order_id.name, plan.customer_id.name]
+                plan.display_name = " - ".join(part for part in parts if part)
 
     customer_id = fields.Many2one(
         "res.partner",
