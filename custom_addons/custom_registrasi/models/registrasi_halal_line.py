@@ -21,7 +21,7 @@ class HalalRegistrasiLini(models.Model):
     nama_produk = fields.Char(string='Nama Produk', required=True)
     merek = fields.Char(string='Merek')
     varian = fields.Char(string='Varian / Tipe')
-    netto = fields.Integer(string='Netto (g/ml)')
+    netto = fields.Float(string='Netto (g/ml)', digits=(16, 2))
 
     kategori_bahan = fields.Selection(
         selection=[

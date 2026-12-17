@@ -31,8 +31,9 @@ class RegistrasiProdukLine(models.Model):
         string='Formula Type',
         required=True,
     )
-    netto = fields.Integer(
+    netto = fields.Float(
         string='Netto (g/ml)',
+        digits=(16, 2),
     )
 
     # ─── Packaging ──────────────────────────────────────────────────────────
@@ -153,11 +154,15 @@ class RegistrasiProdukLine(models.Model):
             'status_bahan': False,
         }
 
+    def _format_netto(self):
+        """100.0 -> '100', 7.5 -> '7.5'."""
+        return ('%.2f' % self.netto).rstrip('0').rstrip('.')
+
     def _nie_product_name(self):
         """Brand Official Product Name Primary Packaging Netto (tanpa tanda strip)."""
         self.ensure_one()
         packaging = dict(self._fields['primary_packaging'].selection).get(self.primary_packaging)
-        parts = [self.produk_id.brand_name, self.official_product_name, packaging, '%s g/ml' % self.netto]
+        parts = [self.produk_id.brand_name, self.official_product_name, packaging, '%s g/ml' % self._format_netto()]
         return ' '.join(' '.join(str(part).split()) for part in parts if part)
 
     def _find_product_by_name(self, name):

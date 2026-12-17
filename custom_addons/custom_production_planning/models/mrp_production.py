@@ -40,20 +40,16 @@ class MrpProduction(models.Model):
         "product.template", compute="_compute_plan_products", compute_sudo=True,
     )
 
-    @api.depends(
-        "production_plan_id.product_line_ids.bom_product_id",
-        "production_plan_id.product_line_ids.manufacturing_order_ids.state",
-    )
+    @api.depends("production_plan_id.product_line_ids.bom_product_id")
     def _compute_plan_products(self):
         for mo in self:
-            # Hanya produk yang belum punya Perintah Produksi lain (yang batal tidak dihitung).
-            products = mo._free_plan_product_lines().bom_product_id
+            products = mo.production_plan_id.sudo().product_line_ids.bom_product_id
             mo.plan_product_ids = products
             mo.plan_product_tmpl_ids = products.product_tmpl_id
 
     def _free_plan_product_lines(self):
         self.ensure_one()
-        plan = self.production_plan_id.sudo()
+        plan = self.production_plan_id._origin.sudo()
         if not plan:
             return self.env["mrp.production.plan.product.line"]
         return plan._get_effective_product_lines().filtered(
@@ -62,7 +58,8 @@ class MrpProduction(models.Model):
 
     def _find_plan_product_line(self):
         self.ensure_one()
-        return self._free_plan_product_lines().filtered(lambda line: line.bom_product_id == self.product_id)[:1]
+        product = self.product_id._origin
+        return self._free_plan_product_lines().filtered(lambda line: line.bom_product_id == product)[:1]
 
     @api.onchange("production_plan_id")
     def _onchange_plan_products(self):
@@ -70,8 +67,30 @@ class MrpProduction(models.Model):
             return
         products = self.plan_product_ids._origin
         if self.product_id._origin not in products:
+            # Terisi otomatis bila tinggal satu produk yang belum punya Perintah Produksi.
+            free = self._free_plan_product_lines().bom_product_id
             self.bom_id = False
-            self.product_id = products if len(products) == 1 else False
+            self.product_id = free if len(free) == 1 else False
+
+    plan_duplicate_note = fields.Char(compute="_compute_plan_duplicate_note")
+
+    @api.depends("production_plan_id", "product_id", "state")
+    def _compute_plan_duplicate_note(self):
+        for mo in self:
+            note = False
+            product = mo.product_id._origin
+            if mo.production_plan_id and product and mo.state not in ("done", "cancel"):
+                others = mo.production_plan_id._origin.sudo().manufacturing_order_ids - mo._origin
+                others = others.filtered(lambda o: o.product_id == product and o.state != "cancel")
+                if others:
+                    note = (f"{product.display_name} di plan ini sudah punya Perintah Produksi: "
+                            f"{', '.join(others.mapped('name'))}. Pastikan tidak diproduksi dua kali.")
+            mo.plan_duplicate_note = note
+
+    @api.onchange("production_plan_id", "product_id")
+    def _onchange_plan_product_taken(self):
+        if self.state == "draft" and self.plan_duplicate_note:
+            return {"warning": {"title": "Kemungkinan produksi dobel", "message": self.plan_duplicate_note}}
 
     @api.depends("bom_id", "production_plan_id")
     def _compute_product_qty(self):
@@ -87,7 +106,7 @@ class MrpProduction(models.Model):
                 mo.product_qty = line.production_qty
 
     # ------------------------------------------------------------- sambungan ke plan
-    def _link_plan_product_line(self, strict=True):
+    def _link_plan_product_line(self):
         """Sambungkan Perintah Produksi ke baris produk di plan, supaya Proses Produksi tampil
         dan plan tahu produk itu sudah dibuatkan."""
         for mo in self:
@@ -101,13 +120,7 @@ class MrpProduction(models.Model):
                 continue
             line = mo._find_plan_product_line()
             if not line:
-                taken = plan._get_effective_product_lines().filtered(lambda l: l.bom_product_id == mo.product_id)
-                if taken and strict:
-                    others = taken.manufacturing_order_ids.filtered(lambda o: o.state != "cancel")
-                    raise UserError(
-                        f"{mo.product_id.display_name} di {plan.name} sudah punya Perintah Produksi: "
-                        f"{', '.join(others.mapped('name'))}."
-                    )
+                # Produk sudah punya Perintah Produksi: boleh disimpan, hanya diperingatkan di form.
                 continue
             # Perintah Produksi lama yang batal dilepas supaya tahap pindah ke yang baru.
             line.manufacturing_order_ids.production_plan_product_line_id = False
@@ -136,8 +149,7 @@ class MrpProduction(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         orders = super().create(vals_list)
-        for order, vals in zip(orders, vals_list):
-            order._link_plan_product_line(strict=vals.get("backorder_sequence", 0) <= 1)
+        orders._link_plan_product_line()
         return orders
 
     def write(self, vals):
@@ -154,7 +166,7 @@ class MrpProduction(models.Model):
             ("production_plan_id", "!=", False),
             ("production_plan_product_line_id", "=", False),
             ("state", "not in", ("done", "cancel")),
-        ])._link_plan_product_line(strict=False)
+        ])._link_plan_product_line()
 
     production_plan_line_id = fields.Many2one(
         "mrp.production.plan.line",
