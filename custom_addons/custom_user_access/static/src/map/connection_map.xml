@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="custom_user_access.ConnectionMap">
+        <div class="o_ucm">
+            <div class="o_ucm_top">
+                <div>
+                    <h2>Peta Koneksi</h2>
+                    <div class="text-muted">
+                        Jalinan antar modul, dibaca langsung dari Odoo. Garis biru: ada field yang saling menunjuk atau
+                        menambah model modul lain. Garis abu: hanya "butuh" di manifest. Klik modul untuk melihat rinciannya.
+                    </div>
+                </div>
+                <div class="o_ucm_tools">
+                    <input type="search" class="form-control" placeholder="Cari modul..." t-on-input="onSearch"/>
+                    <label class="o_ucm_check">
+                        <input type="checkbox" t-att-checked="state.showCore" t-on-change="toggleCore"/>
+                        Tampilkan modul bawaan Odoo
+                    </label>
+                    <button class="btn btn-secondary" t-on-click="zoomOut" title="Perkecil"><i class="fa fa-search-minus"/></button>
+                    <button class="btn btn-secondary" t-on-click="zoomIn" title="Perbesar"><i class="fa fa-search-plus"/></button>
+                </div>
+            </div>
+
+            <div t-if="state.loading" class="o_ucm_empty">Memuat...</div>
+            <div t-else="" class="o_ucm_body">
+                <div class="o_ucm_canvas">
+                    <svg t-att-width="W * state.zoom" t-att-height="H * state.zoom" t-att-viewBox="'0 0 ' + W + ' ' + H"
+                         t-on-click="clearSelection">
+                        <g>
+                            <t t-foreach="state.edges" t-as="edge" t-key="edge.source + '>' + edge.target">
+                                <line t-att-x1="pos(edge.source).x" t-att-y1="pos(edge.source).y"
+                                      t-att-x2="pos(edge.target).x" t-att-y2="pos(edge.target).y"
+                                      t-att-stroke="edgeColor(edge)" t-att-stroke-width="edgeWidth(edge)"
+                                      t-att-stroke-dasharray="edge.link + edge.extend ? '' : '5 4'"
+                                      t-att-opacity="isEdgeActive(edge) ? 0.75 : 0.08"/>
+                            </t>
+                        </g>
+                        <g>
+                            <t t-foreach="state.nodes" t-as="node" t-key="node.id">
+                                <g class="o_ucm_node" t-att-opacity="isNodeActive(node) ? 1 : 0.15"
+                                   t-on-click.stop="() => this.select(node.id)">
+                                    <circle t-att-cx="pos(node.id).x" t-att-cy="pos(node.id).y" t-att-r="radius(node)"
+                                            t-att-fill="node.custom ? '#714b67' : '#c9ced8'"
+                                            t-att-stroke="state.selected === node.id ? '#e8a317' : '#ffffff'"
+                                            t-att-stroke-width="state.selected === node.id ? 4 : 2"/>
+                                    <text t-att-x="pos(node.id).x" t-att-y="pos(node.id).y + radius(node) + 13"
+                                          text-anchor="middle" class="o_ucm_label" t-esc="node.label"/>
+                                </g>
+                            </t>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="o_ucm_side">
+                    <t t-if="detail">
+                        <h4 t-esc="detail.node.label"/>
+                        <div class="text-muted small" t-esc="detail.node.id"/>
+                        <div class="small mb-2" t-if="detail.node.summary" t-esc="detail.node.summary"/>
+
+                        <h6 class="mt-3">Memakai / menyambung ke (<t t-esc="detail.out.length"/>)</h6>
+                        <div t-if="!detail.out.length" class="text-muted small">Tidak menyambung ke modul lain.</div>
+                        <div t-foreach="detail.out" t-as="item" t-key="item.other.id" class="o_ucm_item">
+                            <a href="#" t-on-click.prevent="() => this.select(item.other.id)">
+                                <b t-esc="item.other.label"/>
+                            </a>
+                            <div class="small text-muted" t-esc="describe(item.edge)"/>
+                            <ul class="small">
+                                <li t-foreach="item.edge.samples" t-as="sample" t-key="sample_index" t-esc="sample.text"/>
+                            </ul>
+                        </div>
+
+                        <h6 class="mt-3">Dipakai oleh (<t t-esc="detail.incoming.length"/>)</h6>
+                        <div t-if="!detail.incoming.length" class="text-muted small">Belum ada modul lain yang memakainya.</div>
+                        <div t-foreach="detail.incoming" t-as="item" t-key="item.other.id" class="o_ucm_item">
+                            <a href="#" t-on-click.prevent="() => this.select(item.other.id)">
+                                <b t-esc="item.other.label"/>
+                            </a>
+                            <div class="small text-muted" t-esc="describe(item.edge)"/>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <h5>Ringkasan</h5>
+                        <div class="small">
+                            <div><b t-esc="state.nodes.length"/> modul, <b t-esc="state.edges.length"/> hubungan.</div>
+                            <div class="mt-2">
+                                <span class="o_ucm_dot" style="background:#714b67"/> modul Mazta (custom)
+                            </div>
+                            <div><span class="o_ucm_dot" style="background:#c9ced8"/> modul bawaan Odoo</div>
+                            <div class="mt-2 text-muted">Makin besar lingkaran, makin banyak hubungannya.</div>
+                        </div>
+                        <t t-if="isolated.length">
+                            <h6 class="mt-3">Belum menyambung ke modul lain (<t t-esc="isolated.length"/>)</h6>
+                            <ul class="small">
+                                <li t-foreach="isolated" t-as="node" t-key="node.id">
+                                    <a href="#" t-on-click.prevent="() => this.select(node.id)" t-esc="node.label"/>
+                                </li>
+                            </ul>
+                        </t>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>
