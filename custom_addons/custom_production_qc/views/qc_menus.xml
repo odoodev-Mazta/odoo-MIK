@@ -34,12 +34,27 @@
 
     <!-- QC Queue & QC Report (action dari Production Planning) -->
     <menuitem
+        id="menu_qc_queue_group"
+        name="Queue"
+        parent="menu_production_quality"
+        sequence="5"
+    />
+
+    <menuitem
         id="menu_qc_queue"
         name="QC Queue"
-        parent="menu_production_quality"
+        parent="menu_qc_queue_group"
         action="custom_production_planning.action_production_qc_queue"
-        sequence="5"
+        sequence="10"
         groups="custom_production_planning.group_production_qc,base.group_system"
+    />
+
+    <menuitem
+        id="menu_qc_done"
+        name="QC Done"
+        parent="menu_qc_queue_group"
+        action="custom_production_planning.action_production_qc_done"
+        sequence="20"
     />
 
     <menuitem
