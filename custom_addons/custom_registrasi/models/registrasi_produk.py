@@ -1,3 +1,4 @@
+import re
 from odoo import api, fields, models, _, Command
 from odoo.exceptions import UserError, ValidationError
 from datetime import timedelta, date
@@ -328,11 +329,15 @@ class RegistrasiProduk(models.Model):
                 continue
             existing |= template
             jenis = line.jenis_product or (self.category if self.category in ('lokal', 'import') else False) or 'lokal'
-            digits = ''.join(ch for ch in (line.ukuran or '') if ch.isdigit())
+            # Angka pertama di Ukuran: "7,5 ml" -> 7.5; "1.000 ml" -> 1000.
+            match = re.search(r'\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?', line.ukuran or '')
+            number = match.group() if match else '0'
+            if re.fullmatch(r'\d{1,3}(?:\.\d{3})+(?:,\d+)?', number):
+                number = number.replace('.', '')
             commands.append(Command.create({
                 'product_template_id': template.id,
                 'description': f'formula_{jenis}',
-                'netto': int(digits) if digits else 0,
+                'netto': float(number.replace(',', '.')),
                 'primary_packaging': line.kemasan if line.kemasan in packaging else False,
             }))
         if commands:

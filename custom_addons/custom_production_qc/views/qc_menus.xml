@@ -9,14 +9,6 @@
     />
 
     <menuitem
-        id="menu_qc_schedule"
-        name="QC Schedule"
-        parent="menu_production_quality"
-        action="action_qc_schedule"
-        sequence="10"
-    />
-
-    <menuitem
         id="menu_qc_template"
         name="QC Template"
         parent="menu_production_quality"
@@ -35,7 +27,7 @@
     <!-- QC Queue & QC Report (action dari Production Planning) -->
     <menuitem
         id="menu_qc_queue_group"
-        name="Queue"
+        name="QC Schedule"
         parent="menu_production_quality"
         sequence="5"
     />
