@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<odoo>
+<odoo noupdate="1">
     <record id="guide_make_video" model="tutorial.guide">
         <field name="name">Cara Membuat dan Memasang Video Tutorial</field>
         <field name="category_id" ref="cat_start"/>

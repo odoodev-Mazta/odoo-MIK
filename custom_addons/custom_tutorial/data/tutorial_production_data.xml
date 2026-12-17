@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<odoo>
+<odoo noupdate="1">
     <record id="guide_plan" model="tutorial.guide">
         <field name="name">Production Planning: dari Rencana sampai Perintah Produksi</field>
         <field name="category_id" ref="cat_production"/>
