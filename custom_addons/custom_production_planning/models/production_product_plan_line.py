@@ -108,6 +108,15 @@ class ProductionPlanProductLine(models.Model):
         string="Tahapan",
     )
 
+    @api.onchange("stage_ids")
+    def _onchange_stage_dates(self):
+        """Popup Atur Tahapan: Production Start/End langsung ikut saat tanggal tahap diisi."""
+        starts = [d for d in self.stage_ids.mapped("date_start") if d]
+        ends = [d for d in self.stage_ids.mapped("date_end") if d]
+        if starts or ends:
+            self.production_start = min(starts or ends)
+            self.production_end = max(ends or starts)
+
     stage_start = fields.Date(string="Mulai Tahap", compute="_compute_stage_summary")
     stage_end = fields.Date(string="Selesai Tahap", compute="_compute_stage_summary")
     stage_progress = fields.Char(string="Tahap Berjalan", compute="_compute_stage_summary")
