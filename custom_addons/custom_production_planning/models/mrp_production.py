@@ -7,10 +7,14 @@ class MrpProduction(models.Model):
     # Status "To Close" ditampilkan sebagai "Progress": produksi masih berlangsung sampai ditutup.
     state = fields.Selection(selection_add=[("to_close", "Progress")])
 
+    # Nomor boleh diketik sendiri; dikosongkan / "New" = tetap otomatis dari sequence.
+    name = fields.Char(readonly=False)
+
     production_plan_id = fields.Many2one(
         "mrp.production.plan",
         string="Production Plan",
-        readonly=True,
+        domain="[('state', '!=', 'cancel')]",
+        index=True,
     )
 
     plan_mou_id = fields.Many2one(

@@ -363,11 +363,43 @@ class ProductionPlanStage(models.Model):
             if date_from and date_to:
                 workorder.write({"date_start": date_from, "date_finished": date_to})
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        stages = super().create(vals_list)
+        stages._sync_plan_dates()
+        return stages
+
     def write(self, vals):
         result = super().write(vals)
         if "date_start" in vals or "date_end" in vals:
             self._sync_workorder_dates()
+            self._sync_plan_dates()
         return result
+
+    def _sync_plan_dates(self):
+        """Production Start/End produk dan Planning Start/End plan = tanggal paling awal s/d paling akhir
+        dari tahap-tahapnya. Bila belum ada tahap bertanggal, tanggal yang sudah ada dibiarkan."""
+        def span(stages):
+            starts = [d for d in stages.mapped("date_start") if d]
+            ends = [d for d in stages.mapped("date_end") if d]
+            every = starts + ends
+            if not every:
+                return False, False
+            return min(starts or every), max(ends or every)
+
+        for line in self.product_line_id:
+            start, end = span(line.stage_ids)
+            if start and (line.production_start != start or line.production_end != end):
+                line.write({"production_start": start, "production_end": end})
+        for plan in self.plan_id:
+            start, end = span(plan.stage_ids)
+            if start and (plan.planned_start != start or plan.planned_end != end):
+                plan.write({"planned_start": start, "planned_end": end})
+
+    @api.model
+    def _sync_all_plan_dates(self):
+        """Tiap Upgrade: plan yang belum selesai disamakan tanggalnya dengan tahapnya."""
+        self.search([("plan_id.state", "not in", ("done", "cancel"))])._sync_plan_dates()
 
     @api.model
     def _sync_all_workorder_dates(self):
