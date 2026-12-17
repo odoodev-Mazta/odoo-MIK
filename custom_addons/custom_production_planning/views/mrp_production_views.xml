@@ -21,6 +21,12 @@
                 </button>
             </xpath>
 
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="alert alert-warning" role="alert" invisible="not plan_duplicate_note">
+                    <field name="plan_duplicate_note" readonly="1" nolabel="1"/>
+                </div>
+            </xpath>
+
             <xpath expr="//div[hasclass('oe_title')]//field[@name='name']" position="attributes">
                 <attribute name="readonly">state != 'draft'</attribute>
                 <attribute name="required">1</attribute>
