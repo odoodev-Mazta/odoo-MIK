@@ -26,16 +26,32 @@ class TutorialCategory(models.Model):
 class TutorialGuide(models.Model):
     _name = 'tutorial.guide'
     _description = 'Panduan Pengguna'
+    _inherit = ['mail.thread']
     _order = 'category_id, sequence, id'
 
-    name = fields.Char(string='Judul', required=True, translate=True)
-    category_id = fields.Many2one('tutorial.category', string='Kategori', required=True, ondelete='restrict')
+    name = fields.Char(string='Judul', required=True, translate=True, tracking=True)
+    category_id = fields.Many2one('tutorial.category', string='Kategori', required=True, ondelete='restrict', tracking=True)
     sequence = fields.Integer(default=10)
     summary = fields.Char(string='Ringkasan', help='Satu kalimat: panduan ini untuk apa.')
     audience = fields.Char(string='Untuk', help='Siapa yang memakai alur ini.')
     menu_path = fields.Char(string='Lokasi Menu', help='Jalur menu untuk membuka fitur ini.')
     body = fields.Html(string='Isi Panduan', sanitize_attributes=False, sanitize_style=False)
     active = fields.Boolean(default=True)
+
+    # ------------------------------------------------------------------ riwayat
+    def write(self, vals):
+        """Isi lama disimpan di riwayat (chatter) setiap kali diubah, supaya bisa disalin kembali."""
+        old = {}
+        if 'body' in vals and not self.env.context.get('install_mode'):
+            old = {guide.id: guide.body for guide in self}
+        result = super().write(vals)
+        for guide in self:
+            if guide.id in old and old[guide.id] != guide.body:
+                guide.message_post(
+                    body=Markup('<p><b>Isi panduan diubah.</b> Versi sebelumnya:</p>') + Markup(old[guide.id] or ''),
+                    subtype_xmlid='mail.mt_note',
+                )
+        return result
 
     # ------------------------------------------------------------------ video
     video_url = fields.Char(

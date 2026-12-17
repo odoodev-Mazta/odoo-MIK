@@ -10,7 +10,7 @@
     """,
     'author': 'Staff Dev',
     'license': 'LGPL-3',
-    'depends': ['base', 'web'],
+    'depends': ['base', 'web', 'mail'],
     'data': [
         'security/security.xml',
         'security/ir.model.access.csv',
