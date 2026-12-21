@@ -282,7 +282,10 @@ class UserMenuAccess(models.Model):
             wanted = {perm: bool(item.get(perm)) and not na.get(perm) for perm in PERMS}
             if not wanted["view"]:
                 wanted = dict.fromkeys(PERMS, False)
-            changed = any(wanted[perm] != bool(native[perm]) for perm in PERMS if not na.get(perm))
+            # Menu yang memang tidak tampil bagi user dan tetap tidak dicentang bukan pembatasan: bila
+            # disimpan, modelnya (mis. baris PO di menu Accounting) ikut terlarang di menu lain.
+            changed = (native["view"] or wanted["view"]) and any(
+                wanted[perm] != bool(native[perm]) for perm in PERMS if not na.get(perm))
             row = existing.get(item["menu_id"])
             if changed:
                 vals = {f"can_{perm}": wanted[perm] for perm in PERMS}
@@ -294,6 +297,14 @@ class UserMenuAccess(models.Model):
             elif row:
                 row.unlink()
         return True
+
+    @api.model
+    def _drop_hidden_menu_rows(self):
+        """Hapus larangan yang tersimpan untuk menu yang memang tidak tampil bagi usernya."""
+        rows = self.sudo().search([("can_view", "=", False)])
+        for user in rows.user_id:
+            hidden = {leaf["menu"].id for leaf in self._collect_leaf_menus(user) if not leaf["native"]["view"]}
+            rows.filtered(lambda row: row.user_id == user and row.menu_id.id in hidden).unlink()
 
     @api.model
     def reset_matrix(self, user_id):
