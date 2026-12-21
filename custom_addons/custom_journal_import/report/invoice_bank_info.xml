@@ -2,9 +2,10 @@
 <odoo>
     <!-- Rekening tujuan transfer di PDF Customer Invoice (termasuk yang masih Draft). -->
     <template id="report_invoice_document_bank_info" inherit_id="account.report_invoice_document">
-        <!-- Kalimat bawaan "on this account" tidak diulang di Customer Invoice. -->
-        <xpath expr="//p[@name='payment_communication']/t[@t-if='o.partner_bank_id']" position="attributes">
-            <attribute name="t-if">o.partner_bank_id and o.move_type != 'out_invoice'</attribute>
+        <!-- Kalimat bawaan "on this account" tidak diulang di Customer Invoice. Elemen aslinya
+             hanya dibungkus, karena template preview bawaan mencarinya lewat t-if tersebut. -->
+        <xpath expr="//p[@name='payment_communication']/t[@t-if='o.partner_bank_id']" position="replace">
+            <t t-if="o.move_type != 'out_invoice'">$0</t>
         </xpath>
         <xpath expr="//div[p[@name='payment_communication']]" position="after">
             <div class="mb-3 avoid-page-break-inside" name="mazta_bank_info"
