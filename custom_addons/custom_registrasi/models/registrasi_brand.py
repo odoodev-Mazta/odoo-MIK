@@ -9,6 +9,7 @@ class RegistrasiBrand(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'name desc'
     _rec_name = 'name'
+    _rec_names_search = ['name', 'brand_name']
 
     # ─── Sequence / Identity ────────────────────────────────────────────────
     name = fields.Char(
@@ -190,6 +191,12 @@ class RegistrasiBrand(models.Model):
         self.env.add_to_compute(self._fields['sla_submit_days'], records)
         self.env.add_to_compute(self._fields['sla_verification_days'], records)
         records.flush_recordset(['sla_submit_days', 'sla_verification_days'])
+
+    @api.depends('name', 'brand_name')
+    def _compute_display_name(self):
+        """Nomor registrasi (Nama Brand), juga bisa dicari lewat nama brandnya."""
+        for rec in self:
+            rec.display_name = f'{rec.name} ({rec.brand_name})' if rec.brand_name else rec.name
 
     @api.depends('produk_ids')
     def _compute_produk_count(self):
