@@ -1,6 +1,6 @@
 {
     'name': 'Import Jurnal Umum',
-    'version': '19.0.1.4.0',
+    'version': '19.0.1.5.0',
     'category': 'Accounting',
     'summary': 'Import Jurnal Umum dan Cash In dari Excel, penomoran jurnal dan invoice',
     'author': 'Mazta',
@@ -11,6 +11,7 @@
         'wizard/cash_in_settle_views.xml',
         'wizard/cash_in_import_views.xml',
         'views/account_move_views.xml',
+        'report/invoice_bank_info.xml',
     ],
     'external_dependencies': {'python': ['openpyxl']},
     'installable': True,

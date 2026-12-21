@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Rekening tujuan transfer di PDF Customer Invoice (termasuk yang masih Draft). -->
+    <template id="report_invoice_document_bank_info" inherit_id="account.report_invoice_document">
+        <!-- Kalimat bawaan "on this account" tidak diulang di Customer Invoice. -->
+        <xpath expr="//p[@name='payment_communication']/t[@t-if='o.partner_bank_id']" position="attributes">
+            <attribute name="t-if">o.partner_bank_id and o.move_type != 'out_invoice'</attribute>
+        </xpath>
+        <xpath expr="//div[p[@name='payment_communication']]" position="after">
+            <div class="mb-3 avoid-page-break-inside" name="mazta_bank_info"
+                 t-if="o.move_type == 'out_invoice' and o.partner_bank_id">
+                <p class="mb-1">Pembayaran ditransfer ke:</p>
+                <table class="table table-sm table-borderless w-auto mb-0">
+                    <tr>
+                        <td class="p-0 pe-3">Bank</td>
+                        <td class="p-0">: <span class="fw-bold" t-out="o.partner_bank_id.bank_id.name or '-'"/></td>
+                    </tr>
+                    <tr>
+                        <td class="p-0 pe-3">No. Rekening</td>
+                        <td class="p-0">: <span class="fw-bold" t-out="o.partner_bank_id.acc_number"/></td>
+                    </tr>
+                    <tr>
+                        <td class="p-0 pe-3">Atas Nama</td>
+                        <td class="p-0">: <span class="fw-bold"
+                            t-out="o.partner_bank_id.acc_holder_name or o.partner_bank_id.partner_id.name"/></td>
+                    </tr>
+                </table>
+            </div>
+        </xpath>
+    </template>
+</odoo>
