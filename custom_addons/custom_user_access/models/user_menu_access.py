@@ -302,9 +302,12 @@ class UserMenuAccess(models.Model):
     def _drop_hidden_menu_rows(self):
         """Hapus larangan yang tersimpan untuk menu yang memang tidak tampil bagi usernya."""
         rows = self.sudo().search([("can_view", "=", False)])
+        # Dikumpulkan dulu, dihapus sekali di akhir: membaca `rows` setelah sebagian terhapus akan error.
+        doomed = rows.browse()
         for user in rows.user_id:
             hidden = {leaf["menu"].id for leaf in self._collect_leaf_menus(user) if not leaf["native"]["view"]}
-            rows.filtered(lambda row: row.user_id == user and row.menu_id.id in hidden).unlink()
+            doomed |= rows.filtered(lambda row: row.user_id == user and row.menu_id.id in hidden)
+        doomed.unlink()
 
     @api.model
     def reset_matrix(self, user_id):
